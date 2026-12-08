@@ -1,0 +1,198 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  FriendProfile,
+  INITIAL_FRIENDS,
+  MuezzinOption,
+  PrayerId,
+} from '@/data/noorData';
+
+const STORAGE_KEY = 'noor_app_state_v1';
+
+export type PrayerStatus = 'none' | 'prayed' | 'on_time';
+
+interface PersistedState {
+  xp: number;
+  streakDays: number;
+  completedLessonIds: string[];
+  todayPrayers: Record<PrayerId, PrayerStatus>;
+  athanAlerts: Record<PrayerId, boolean>;
+  selectedMuezzin: MuezzinOption['id'];
+  athanMode: 'full' | 'gentle' | 'silent';
+  friends: FriendProfile[];
+}
+
+const DEFAULT_STATE: PersistedState = {
+  xp: 340,
+  streakDays: 12,
+  completedLessonIds: ['ar-rahman', 'ar-rahim', 'al-malik'],
+  todayPrayers: {
+    fajr: 'on_time',
+    dhuhr: 'on_time',
+    asr: 'none',
+    maghrib: 'none',
+    isha: 'none',
+  },
+  athanAlerts: {
+    fajr: true,
+    dhuhr: true,
+    asr: true,
+    maghrib: true,
+    isha: true,
+  },
+  selectedMuezzin: 'makkah',
+  athanMode: 'full',
+  friends: INITIAL_FRIENDS,
+};
+
+interface NoorContextValue extends PersistedState {
+  hydrated: boolean;
+  prayersCompletedCount: number;
+  completeLesson: (lessonId: string, earnedXp: number) => void;
+  cyclePrayerStatus: (prayerId: PrayerId) => void;
+  toggleAthanAlert: (prayerId: PrayerId) => void;
+  setSelectedMuezzin: (id: MuezzinOption['id']) => void;
+  setAthanMode: (mode: 'full' | 'gentle' | 'silent') => void;
+  toggleFollowFriend: (friendId: string) => void;
+  encourageFriend: (friendId: string) => void;
+}
+
+const NoorContext = createContext<NoorContextValue | null>(null);
+
+export function NoorProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
+  const [hydrated, setHydrated] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (!active) return;
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as Partial<PersistedState>;
+            setState((prev) => ({
+              ...prev,
+              ...parsed,
+              todayPrayers: { ...prev.todayPrayers, ...(parsed.todayPrayers ?? {}) },
+              athanAlerts: { ...prev.athanAlerts, ...(parsed.athanAlerts ?? {}) },
+              friends: parsed.friends ?? prev.friends,
+            }));
+          } catch {
+            // Keep defaults if stored data is malformed
+          }
+        }
+        setHydrated(true);
+      })
+      .catch(() => {
+        if (active) setHydrated(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateState = (updater: (prev: PersistedState) => PersistedState) => {
+    setState((prev) => {
+      const next = updater(prev);
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const completeLesson = (lessonId: string, earnedXp: number) => {
+    updateState((prev) => {
+      const alreadyDone = prev.completedLessonIds.includes(lessonId);
+      return {
+        ...prev,
+        xp: prev.xp + (alreadyDone ? Math.round(earnedXp / 2) : earnedXp),
+        completedLessonIds: alreadyDone
+          ? prev.completedLessonIds
+          : [...prev.completedLessonIds, lessonId],
+      };
+    });
+  };
+
+  const cyclePrayerStatus = (prayerId: PrayerId) => {
+    updateState((prev) => {
+      const current = prev.todayPrayers[prayerId];
+      const nextStatus: PrayerStatus =
+        current === 'none' ? 'on_time' : current === 'on_time' ? 'prayed' : 'none';
+      const xpDelta = current === 'none' ? 15 : nextStatus === 'none' ? -15 : 0;
+      return {
+        ...prev,
+        xp: Math.max(0, prev.xp + xpDelta),
+        todayPrayers: {
+          ...prev.todayPrayers,
+          [prayerId]: nextStatus,
+        },
+      };
+    });
+  };
+
+  const toggleAthanAlert = (prayerId: PrayerId) => {
+    updateState((prev) => ({
+      ...prev,
+      athanAlerts: {
+        ...prev.athanAlerts,
+        [prayerId]: !prev.athanAlerts[prayerId],
+      },
+    }));
+  };
+
+  const setSelectedMuezzin = (id: MuezzinOption['id']) => {
+    updateState((prev) => ({ ...prev, selectedMuezzin: id }));
+  };
+
+  const setAthanMode = (mode: 'full' | 'gentle' | 'silent') => {
+    updateState((prev) => ({ ...prev, athanMode: mode }));
+  };
+
+  const toggleFollowFriend = (friendId: string) => {
+    updateState((prev) => ({
+      ...prev,
+      friends: prev.friends.map((f) =>
+        f.id === friendId ? { ...f, isFollowing: !f.isFollowing } : f,
+      ),
+    }));
+  };
+
+  const encourageFriend = (friendId: string) => {
+    updateState((prev) => ({
+      ...prev,
+      xp: prev.xp + 5,
+      friends: prev.friends.map((f) =>
+        f.id === friendId ? { ...f, encouragedToday: true } : f,
+      ),
+    }));
+  };
+
+  const prayersCompletedCount = useMemo(
+    () => Object.values(state.todayPrayers).filter((s) => s !== 'none').length,
+    [state.todayPrayers],
+  );
+
+  const value: NoorContextValue = {
+    ...state,
+    hydrated,
+    prayersCompletedCount,
+    completeLesson,
+    cyclePrayerStatus,
+    toggleAthanAlert,
+    setSelectedMuezzin,
+    setAthanMode,
+    toggleFollowFriend,
+    encourageFriend,
+  };
+
+  return <NoorContext.Provider value={value}>{children}</NoorContext.Provider>;
+}
+
+export function useNoor() {
+  const ctx = useContext(NoorContext);
+  if (!ctx) {
+    throw new Error('useNoor must be used inside NoorProvider');
+  }
+  return ctx;
+}

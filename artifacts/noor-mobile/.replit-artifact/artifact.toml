@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "Noor"
+description = "An Islamic learning and daily worship mobile app inspired by Duolingo. Features Athan prayer times and call alerts, a daily 5-prayer Salat tracker with streaks, gamified lessons on the 99 Names of Allah (Asma ul Husna), and a social community to follow friends and encourage each other."
+version = "1.0.0"
+id = "artifacts/noor-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 22713
+
+[services.development]
+run = "pnpm --filter @workspace/noor-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/noor-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/noor-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22713"
+BASE_PATH = "/"

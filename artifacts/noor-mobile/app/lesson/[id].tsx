@@ -1,0 +1,728 @@
+import React, { useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { useColors } from '@/hooks/useColors';
+import { useNoor } from '@/contexts/NoorContext';
+import { NAME_LESSONS } from '@/data/noorData';
+import { RubElHizbWatermark } from '@/components/GeometricPattern';
+
+function triggerHaptic(kind: 'light' | 'success' | 'error' = 'light') {
+  if (Platform.OS === 'web') return;
+  if (kind === 'success') {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  } else if (kind === 'error') {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+  } else {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }
+}
+
+export default function LessonScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { completeLesson } = useNoor();
+
+  const lesson = NAME_LESSONS.find((l) => l.id === id) ?? NAME_LESSONS[0];
+
+  // step 0 = Study Card, 1..questions.length = Quiz Questions, final = Celebration
+  const totalSteps = 1 + lesson.questions.length;
+  const [step, setStep] = useState<number>(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [answerState, setAnswerState] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [playingAudio, setPlayingAudio] = useState<boolean>(false);
+
+  const topPadding = Platform.OS === 'web' ? 67 : insets.top + 10;
+  const bottomPadding = Platform.OS === 'web' ? 34 : Math.max(insets.bottom, 20);
+
+  const isComplete = step >= totalSteps;
+  const progressPct = Math.min(1, step / totalSteps);
+  const currentQuestion = step > 0 && !isComplete ? lesson.questions[step - 1] : null;
+
+  const handleCheckOrContinue = () => {
+    if (step === 0) {
+      triggerHaptic('light');
+      setStep(1);
+      return;
+    }
+
+    if (!currentQuestion) return;
+
+    if (answerState === 'idle') {
+      if (selectedOption === null) return;
+      if (selectedOption === currentQuestion.correctIndex) {
+        triggerHaptic('success');
+        setAnswerState('correct');
+      } else {
+        triggerHaptic('error');
+        setAnswerState('wrong');
+      }
+      return;
+    }
+
+    if (answerState === 'wrong') {
+      setSelectedOption(null);
+      setAnswerState('idle');
+      return;
+    }
+
+    // Move to next step
+    const nextStep = step + 1;
+    setSelectedOption(null);
+    setAnswerState('idle');
+    setStep(nextStep);
+    if (nextStep >= totalSteps) {
+      triggerHaptic('success');
+      completeLesson(lesson.id, lesson.xpReward);
+    }
+  };
+
+  if (isComplete) {
+    return (
+      <View
+        style={[
+          styles.screen,
+          styles.celebrationScreen,
+          {
+            backgroundColor: colors.primary,
+            paddingTop: topPadding,
+            paddingBottom: bottomPadding,
+          },
+        ]}
+      >
+        <View style={styles.celebrationWatermark}>
+          <RubElHizbWatermark color={colors.yellow} size={260} opacity={0.14} />
+        </View>
+
+        <View style={styles.celebrationBody}>
+          <View style={[styles.trophyCircle, { backgroundColor: colors.yellow }]}>
+            <Ionicons name="star" size={48} color={colors.yellowForeground} />
+          </View>
+
+          <Text style={[styles.celebrationEyebrow, { color: colors.yellow }]}>
+            LESSON COMPLETE
+          </Text>
+          <Text style={[styles.celebrationArabic, { color: colors.primaryForeground }]}>
+            {lesson.arabic}
+          </Text>
+          <Text style={[styles.celebrationTitle, { color: colors.primaryForeground }]}>
+            {lesson.transliteration}
+          </Text>
+          <Text style={[styles.celebrationMeaning, { color: colors.whiteOverlay80 }]}>
+            {lesson.meaning}
+          </Text>
+
+          <View style={styles.rewardRow}>
+            <View style={[styles.rewardPill, { backgroundColor: colors.whiteOverlay10 }]}>
+              <Ionicons name="star" size={18} color={colors.yellow} />
+              <Text style={[styles.rewardText, { color: colors.primaryForeground }]}>
+                +{lesson.xpReward} XP
+              </Text>
+            </View>
+            <View style={[styles.rewardPill, { backgroundColor: colors.whiteOverlay10 }]}>
+              <Ionicons name="checkmark-circle" size={18} color={colors.yellow} />
+              <Text style={[styles.rewardText, { color: colors.primaryForeground }]}>
+                Name #{lesson.number} Mastered
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <Pressable
+          testID="finish-lesson-btn"
+          onPress={() => {
+            triggerHaptic('light');
+            router.back();
+          }}
+          style={({ pressed }) => [
+            styles.primaryActionBtn,
+            {
+              backgroundColor: colors.yellow,
+              borderBottomColor: colors.yellowDark,
+              transform: [{ scale: pressed ? 0.98 : 1 }],
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.primaryActionText,
+              { color: colors.yellowForeground },
+            ]}
+          >
+            Continue Path
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        { backgroundColor: colors.background, paddingTop: topPadding },
+      ]}
+    >
+      {/* Top Progress Header */}
+      <View style={styles.lessonHeader}>
+        <Pressable
+          testID="close-lesson-btn"
+          onPress={() => router.back()}
+          style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+        >
+          <Feather name="x" size={20} color={colors.foreground} />
+        </Pressable>
+
+        <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
+          <View
+            style={[
+              styles.progressFill,
+              {
+                backgroundColor: colors.primary,
+                width: `${Math.max(12, Math.round(progressPct * 100))}%`,
+              },
+            ]}
+          />
+        </View>
+
+        <View style={[styles.xpBadge, { backgroundColor: colors.yellowSoft }]}>
+          <Ionicons name="star" size={14} color={colors.yellowDark} />
+          <Text style={[styles.xpBadgeText, { color: colors.yellowForeground }]}>
+            +{lesson.xpReward}
+          </Text>
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.lessonScroll}
+        showsVerticalScrollIndicator={false}
+      >
+        {step === 0 ? (
+          /* Study Card */
+          <View style={styles.studyWrap}>
+            <Text style={[styles.stepTag, { color: colors.orange }]}>
+              NAME #{lesson.number} OF 99 · INTRODUCE
+            </Text>
+
+            <View
+              style={[
+                styles.calligraphyCard,
+                {
+                  backgroundColor: colors.primary,
+                  borderBottomColor: colors.primaryDark,
+                },
+              ]}
+            >
+              <View style={styles.cardWatermark}>
+                <RubElHizbWatermark color={colors.yellow} size={180} opacity={0.14} />
+              </View>
+
+              <Text style={[styles.arabicHero, { color: colors.yellow }]}>
+                {lesson.arabic}
+              </Text>
+              <Text style={[styles.translitHero, { color: colors.primaryForeground }]}>
+                {lesson.transliteration}
+              </Text>
+              <Text style={[styles.meaningHero, { color: colors.whiteOverlay80 }]}>
+                {lesson.meaning}
+              </Text>
+
+              <Pressable
+                testID="pronounce-name-btn"
+                onPress={() => {
+                  triggerHaptic('light');
+                  setPlayingAudio(true);
+                  setTimeout(() => setPlayingAudio(false), 1400);
+                }}
+                style={[
+                  styles.audioBtn,
+                  { backgroundColor: colors.whiteOverlay20 },
+                ]}
+              >
+                <Ionicons
+                  name={playingAudio ? 'volume-high' : 'volume-medium'}
+                  size={18}
+                  color={colors.yellow}
+                />
+                <Text style={[styles.audioBtnText, { color: colors.primaryForeground }]}>
+                  {playingAudio ? 'Pronouncing...' : 'Listen to Pronunciation'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.reflectionCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.reflectionHeader}>
+                <Ionicons name="sparkles" size={16} color={colors.orange} />
+                <Text style={[styles.reflectionTitle, { color: colors.foreground }]}>
+                  Meaning & Reflection
+                </Text>
+              </View>
+              <Text style={[styles.reflectionBody, { color: colors.mutedForeground }]}>
+                {lesson.reflection}
+              </Text>
+            </View>
+          </View>
+        ) : currentQuestion ? (
+          /* Quiz Question */
+          <View style={styles.quizWrap}>
+            <Text style={[styles.stepTag, { color: colors.orange }]}>
+              CHECK YOUR UNDERSTANDING · {step} OF {lesson.questions.length}
+            </Text>
+
+            <Text style={[styles.questionPrompt, { color: colors.foreground }]}>
+              {currentQuestion.prompt}
+            </Text>
+
+            {currentQuestion.arabicHint ? (
+              <View
+                style={[
+                  styles.arabicHintBox,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.arabicHintText, { color: colors.primary }]}>
+                  {currentQuestion.arabicHint}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.optionsList}>
+              {currentQuestion.options.map((opt, idx) => {
+                const isSelected = selectedOption === idx;
+                const isCorrectHighlight =
+                  answerState === 'correct' && idx === currentQuestion.correctIndex;
+                const isWrongHighlight = answerState === 'wrong' && isSelected;
+
+                const borderColor = isCorrectHighlight
+                  ? colors.green
+                  : isWrongHighlight
+                    ? colors.destructive
+                    : isSelected
+                      ? colors.primary
+                      : colors.border;
+
+                const bgColor = isCorrectHighlight
+                  ? colors.greenSoft
+                  : isWrongHighlight
+                    ? colors.destructiveSoft
+                    : isSelected
+                      ? colors.primarySoft
+                      : colors.card;
+
+                return (
+                  <Pressable
+                    key={opt}
+                    testID={`quiz-option-${idx}`}
+                    disabled={answerState === 'correct'}
+                    onPress={() => {
+                      triggerHaptic('light');
+                      setSelectedOption(idx);
+                      if (answerState === 'wrong') setAnswerState('idle');
+                    }}
+                    style={({ pressed }) => [
+                      styles.optionCard,
+                      {
+                        backgroundColor: bgColor,
+                        borderColor,
+                        borderBottomColor: borderColor,
+                        opacity: pressed ? 0.9 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.optionIndex,
+                        {
+                          backgroundColor: isSelected
+                            ? colors.primary
+                            : colors.muted,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.optionIndexText,
+                          {
+                            color: isSelected
+                              ? colors.primaryForeground
+                              : colors.mutedForeground,
+                          },
+                        ]}
+                      >
+                        {idx + 1}
+                      </Text>
+                    </View>
+                    <Text style={[styles.optionLabel, { color: colors.foreground }]}>
+                      {opt}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Bottom Feedback + Action Footer */}
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingBottom: bottomPadding,
+            backgroundColor:
+              answerState === 'correct'
+                ? colors.greenSoft
+                : answerState === 'wrong'
+                  ? colors.orangeSoft
+                  : colors.card,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
+        {answerState === 'correct' && currentQuestion ? (
+          <View style={styles.feedbackRow}>
+            <Ionicons name="checkmark-circle" size={22} color={colors.greenDark} />
+            <View style={styles.feedbackTextCol}>
+              <Text style={[styles.feedbackTitle, { color: colors.greenDark }]}>
+                MashaAllah! Spot on.
+              </Text>
+              <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
+                {currentQuestion.explanation}
+              </Text>
+            </View>
+          </View>
+        ) : answerState === 'wrong' ? (
+          <View style={styles.feedbackRow}>
+            <Ionicons name="refresh-circle" size={22} color={colors.orange} />
+            <View style={styles.feedbackTextCol}>
+              <Text style={[styles.feedbackTitle, { color: colors.orange }]}>
+                Not quite — try another choice
+              </Text>
+              <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
+                Remember: {lesson.transliteration} means &ldquo;{lesson.meaning}&rdquo;.
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        <Pressable
+          testID="lesson-primary-action"
+          disabled={step > 0 && selectedOption === null}
+          onPress={handleCheckOrContinue}
+          style={({ pressed }) => [
+            styles.primaryActionBtn,
+            {
+              backgroundColor:
+                step > 0 && selectedOption === null
+                  ? colors.muted
+                  : answerState === 'correct'
+                    ? colors.green
+                    : answerState === 'wrong'
+                      ? colors.orange
+                      : colors.primary,
+              borderBottomColor:
+                step > 0 && selectedOption === null
+                  ? colors.border
+                  : answerState === 'correct'
+                    ? colors.greenDark
+                    : answerState === 'wrong'
+                      ? colors.orangeDark
+                      : colors.primaryDark,
+              transform: [{ scale: pressed ? 0.98 : 1 }],
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.primaryActionText,
+              {
+                color:
+                  step > 0 && selectedOption === null
+                    ? colors.mutedForeground
+                    : colors.primaryForeground,
+              },
+            ]}
+          >
+            {step === 0
+              ? 'Practice This Name'
+              : answerState === 'idle'
+                ? 'Check Answer'
+                : answerState === 'wrong'
+                  ? 'Try Again'
+                  : 'Continue'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  lessonHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    gap: 12,
+  },
+  closeBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  progressTrack: {
+    flex: 1,
+    height: 12,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  xpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  xpBadgeText: {
+    fontSize: 12,
+    fontFamily: 'Inter_700Bold',
+  },
+  lessonScroll: {
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  studyWrap: {
+    gap: 16,
+  },
+  stepTag: {
+    fontSize: 11,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 1,
+  },
+  calligraphyCard: {
+    borderRadius: 24,
+    padding: 28,
+    alignItems: 'center',
+    borderBottomWidth: 6,
+    overflow: 'hidden',
+    gap: 8,
+  },
+  cardWatermark: {
+    position: 'absolute',
+    right: -30,
+    top: -30,
+  },
+  arabicHero: {
+    fontSize: 52,
+    fontFamily: 'Inter_700Bold',
+    marginBottom: 4,
+  },
+  translitHero: {
+    fontSize: 26,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: -0.3,
+  },
+  meaningHero: {
+    fontSize: 16,
+    fontFamily: 'Inter_500Medium',
+  },
+  audioBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    marginTop: 10,
+  },
+  audioBtnText: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  reflectionCard: {
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    gap: 8,
+  },
+  reflectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  reflectionTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+  },
+  reflectionBody: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    lineHeight: 21,
+  },
+  quizWrap: {
+    gap: 16,
+  },
+  questionPrompt: {
+    fontSize: 22,
+    fontFamily: 'Inter_700Bold',
+    lineHeight: 29,
+  },
+  arabicHintBox: {
+    alignItems: 'center',
+    paddingVertical: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  arabicHintText: {
+    fontSize: 40,
+    fontFamily: 'Inter_700Bold',
+  },
+  optionsList: {
+    gap: 10,
+  },
+  optionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 15,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
+    gap: 12,
+  },
+  optionIndex: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionIndexText: {
+    fontSize: 13,
+    fontFamily: 'Inter_700Bold',
+  },
+  optionLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  footer: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    gap: 12,
+  },
+  feedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  feedbackTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  feedbackTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+  },
+  feedbackDesc: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    lineHeight: 18,
+  },
+  primaryActionBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 16,
+    borderBottomWidth: 4,
+  },
+  primaryActionText: {
+    fontSize: 16,
+    fontFamily: 'Inter_700Bold',
+  },
+  celebrationScreen: {
+    paddingHorizontal: 22,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  celebrationWatermark: {
+    position: 'absolute',
+    right: -50,
+    top: 40,
+  },
+  celebrationBody: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  trophyCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  celebrationEyebrow: {
+    fontSize: 12,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 1.2,
+  },
+  celebrationArabic: {
+    fontSize: 48,
+    fontFamily: 'Inter_700Bold',
+  },
+  celebrationTitle: {
+    fontSize: 28,
+    fontFamily: 'Inter_700Bold',
+  },
+  celebrationMeaning: {
+    fontSize: 16,
+    fontFamily: 'Inter_500Medium',
+  },
+  rewardRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  rewardPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+  },
+  rewardText: {
+    fontSize: 13,
+    fontFamily: 'Inter_700Bold',
+  },
+});
