@@ -23,6 +23,12 @@ function NativeTabLayout() {
         />
         <NativeTabs.Trigger.Label>Salat</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="schedule">
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'sun.horizon', selected: 'sun.horizon.fill' }}
+        />
+        <NativeTabs.Trigger.Label>Schedule</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="athan">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'bell', selected: 'bell.fill' }}
@@ -114,6 +120,26 @@ function ClassicTabLayout() {
             ) : (
               <Feather
                 name="check-circle"
+                size={21}
+                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
+              />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="schedule"
+        options={{
+          title: 'Schedule',
+          tabBarIcon: ({ color, focused }) =>
+            isIOS ? (
+              <SymbolView
+                name={focused ? 'sun.horizon.fill' : 'sun.horizon'}
+                tintColor={color}
+                size={23}
+              />
+            ) : (
+              <Feather
+                name="sunrise"
                 size={21}
                 color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />

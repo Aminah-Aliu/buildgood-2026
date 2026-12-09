@@ -11,14 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { AthanAlertLevel, useNoor } from '@/contexts/NoorContext';
-import { MUEZZIN_OPTIONS, PRAYER_SCHEDULE } from '@/data/noorData';
+import { useNoor } from '@/contexts/NoorContext';
+import { MUEZZIN_OPTIONS } from '@/data/noorData';
 import { RubElHizbWatermark } from '@/components/GeometricPattern';
-import {
-  PrayerSkyBackdrop,
-  SkyBackdropMode,
-} from '@/components/PrayerSkyBackdrop';
-import themeTokens from '@/constants/colors';
 
 const WAVE_BARS = [12, 24, 18, 32, 22, 36, 16, 28, 20, 30, 14, 24];
 
@@ -32,10 +27,8 @@ export default function AthanScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const {
-    athanAlerts,
     selectedMuezzin,
     athanMode,
-    toggleAthanAlert,
     setSelectedMuezzin,
     setAthanMode,
   } = useNoor();
@@ -43,7 +36,6 @@ export default function AthanScreen() {
   const [isCallingAthan, setIsCallingAthan] = useState<boolean>(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(6138); // 01:42:18
   const [waveTick, setWaveTick] = useState<number>(0);
-  const [skyMode, setSkyMode] = useState<SkyBackdropMode>('dawn-to-night');
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 12;
   const bottomPadding = Platform.OS === 'web' ? 110 : insets.bottom + 96;
@@ -352,156 +344,6 @@ export default function AthanScreen() {
             })}
           </View>
         </View>
-
-        {/* Per-Prayer Athan Schedule with Sky Backdrop */}
-        <View style={styles.sectionBlock}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Prayer Call Schedule
-            </Text>
-            <View
-              style={[
-                styles.skyToggleWrap,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              {(
-                [
-                  { id: 'dawn-to-night', label: 'Dawn → Night' },
-                  { id: 'sun-path', label: 'Sun Path' },
-                ] as const
-              ).map((opt) => {
-                const active = skyMode === opt.id;
-                return (
-                  <Pressable
-                    key={opt.id}
-                    testID={`sky-mode-${opt.id}`}
-                    onPress={() => {
-                      triggerHaptic();
-                      setSkyMode(opt.id);
-                    }}
-                    style={[
-                      styles.skyTogglePill,
-                      {
-                        backgroundColor: active ? colors.primary : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.skyToggleText,
-                        {
-                          color: active
-                            ? colors.primaryForeground
-                            : colors.mutedForeground,
-                        },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.scheduleCard,
-              { borderColor: colors.primaryDark },
-            ]}
-          >
-            <PrayerSkyBackdrop mode={skyMode} />
-
-            {PRAYER_SCHEDULE.map((prayer, index) => {
-              const level: AthanAlertLevel = athanAlerts[prayer.id];
-              const iconName: 'megaphone' | 'notifications' | 'notifications-off' =
-                level === 'full'
-                  ? 'megaphone'
-                  : level === 'partial'
-                    ? 'notifications'
-                    : 'notifications-off';
-              const levelLabel =
-                level === 'full'
-                  ? 'Full Athan'
-                  : level === 'partial'
-                    ? 'Partial Athan'
-                    : 'Silent';
-              const iconBg =
-                level === 'full'
-                  ? themeTokens.sky.btnFullBg
-                  : level === 'partial'
-                    ? themeTokens.sky.btnPartialBg
-                    : themeTokens.sky.btnSilentBg;
-              const iconColor =
-                level === 'full'
-                  ? colors.yellow
-                  : level === 'partial'
-                    ? themeTokens.sky.inkPrimary
-                    : themeTokens.sky.inkSecondary;
-
-              return (
-                <View
-                  key={prayer.id}
-                  style={[
-                    styles.scheduleRow,
-                    index < PRAYER_SCHEDULE.length - 1
-                      ? {
-                          borderBottomWidth: 1,
-                          borderBottomColor: themeTokens.sky.divider,
-                        }
-                      : null,
-                  ]}
-                >
-                  <View style={styles.scheduleLeft}>
-                    <Text
-                      style={[
-                        styles.scheduleName,
-                        { color: themeTokens.sky.inkPrimary },
-                      ]}
-                    >
-                      {prayer.name}{' '}
-                      <Text
-                        style={[
-                          styles.scheduleArabic,
-                          { color: themeTokens.sky.inkSecondary },
-                        ]}
-                      >
-                        {prayer.arabic}
-                      </Text>
-                    </Text>
-                    <Text
-                      style={[
-                        styles.scheduleTime,
-                        { color: themeTokens.sky.inkSecondary },
-                      ]}
-                    >
-                      {prayer.time} · {levelLabel}
-                    </Text>
-                  </View>
-                  <Pressable
-                    testID={`schedule-athan-${prayer.id}`}
-                    accessibilityLabel={`${prayer.name} alert: ${levelLabel}. Tap to change.`}
-                    onPress={() => {
-                      triggerHaptic();
-                      toggleAthanAlert(prayer.id);
-                    }}
-                    style={({ pressed }) => [
-                      styles.alertIconBtn,
-                      {
-                        backgroundColor: iconBg,
-                        borderColor: themeTokens.sky.btnBorder,
-                        transform: [{ scale: pressed ? 0.92 : 1 }],
-                      },
-                    ]}
-                  >
-                    <Ionicons name={iconName} size={20} color={iconColor} />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        </View>
       </ScreenScrollView>
     </View>
   );
@@ -720,6 +562,33 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  waterStack: {
+    gap: 10,
+  },
+  waterCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    position: 'relative',
+    borderWidth: 1,
+    minHeight: 82,
+    justifyContent: 'center',
+  },
+  waterImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  waterRowContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 16,
   },
   scheduleCard: {
     borderRadius: 22,

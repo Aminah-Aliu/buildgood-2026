@@ -63,6 +63,13 @@ export interface FriendProfile {
   encouragedToday: boolean;
 }
 
+export const SUNRISE_TIME = {
+  name: 'Sunrise',
+  arabic: 'الشروق',
+  time: '6:48 AM',
+  note: 'End of Fajr',
+};
+
 export const PRAYER_SCHEDULE: PrayerScheduleItem[] = [
   {
     id: 'fajr',

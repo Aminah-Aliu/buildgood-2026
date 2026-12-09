@@ -157,6 +157,9 @@ const colors = {
     btnPartialBg: 'rgba(173, 74, 10, 0.92)',
     btnSilentBg: 'rgba(5, 11, 34, 0.72)',
     btnBorder: 'rgba(255, 255, 255, 0.45)',
+    waterScrimLeft: 'rgba(5, 11, 34, 0.68)',
+    waterScrimMid: 'rgba(5, 11, 34, 0.24)',
+    waterScrimRight: 'rgba(5, 11, 34, 0.36)',
   },
 
   radius: 16,
