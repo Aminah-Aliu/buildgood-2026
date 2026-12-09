@@ -19,21 +19,9 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="salat">
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'checkmark.circle', selected: 'checkmark.circle.fill' }}
-        />
-        <NativeTabs.Trigger.Label>Salat</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="schedule">
-        <NativeTabs.Trigger.Icon
           sf={{ default: 'sun.horizon', selected: 'sun.horizon.fill' }}
         />
-        <NativeTabs.Trigger.Label>Schedule</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="athan">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'bell', selected: 'bell.fill' }}
-        />
-        <NativeTabs.Trigger.Label>Athan</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Salat</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="friends">
         <NativeTabs.Trigger.Icon
@@ -113,26 +101,6 @@ function ClassicTabLayout() {
           tabBarIcon: ({ color, focused }) =>
             isIOS ? (
               <SymbolView
-                name={focused ? 'checkmark.circle.fill' : 'checkmark.circle'}
-                tintColor={color}
-                size={23}
-              />
-            ) : (
-              <Feather
-                name="check-circle"
-                size={21}
-                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
-              />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="schedule"
-        options={{
-          title: 'Schedule',
-          tabBarIcon: ({ color, focused }) =>
-            isIOS ? (
-              <SymbolView
                 name={focused ? 'sun.horizon.fill' : 'sun.horizon'}
                 tintColor={color}
                 size={23}
@@ -140,26 +108,6 @@ function ClassicTabLayout() {
             ) : (
               <Feather
                 name="sunrise"
-                size={21}
-                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
-              />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="athan"
-        options={{
-          title: 'Athan',
-          tabBarIcon: ({ color, focused }) =>
-            isIOS ? (
-              <SymbolView
-                name={focused ? 'bell.fill' : 'bell'}
-                tintColor={color}
-                size={23}
-              />
-            ) : (
-              <Feather
-                name="bell"
                 size={21}
                 color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />
