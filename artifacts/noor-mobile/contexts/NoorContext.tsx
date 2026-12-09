@@ -10,8 +10,10 @@ import {
 const STORAGE_KEY = 'noor_app_state_v1';
 
 export type PrayerStatus = 'none' | 'prayed' | 'on_time';
+export type ThemeMode = 'light' | 'dark';
 
 interface PersistedState {
+  themeMode: ThemeMode;
   xp: number;
   streakDays: number;
   completedLessonIds: string[];
@@ -23,6 +25,7 @@ interface PersistedState {
 }
 
 const DEFAULT_STATE: PersistedState = {
+  themeMode: 'light',
   xp: 340,
   streakDays: 12,
   completedLessonIds: ['ar-rahman', 'ar-rahim', 'al-malik'],
@@ -48,6 +51,7 @@ const DEFAULT_STATE: PersistedState = {
 interface NoorContextValue extends PersistedState {
   hydrated: boolean;
   prayersCompletedCount: number;
+  toggleThemeMode: () => void;
   completeLesson: (lessonId: string, earnedXp: number) => void;
   cyclePrayerStatus: (prayerId: PrayerId) => void;
   toggleAthanAlert: (prayerId: PrayerId) => void;
@@ -99,6 +103,13 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
       return next;
     });
+  };
+
+  const toggleThemeMode = () => {
+    updateState((prev) => ({
+      ...prev,
+      themeMode: prev.themeMode === 'dark' ? 'light' : 'dark',
+    }));
   };
 
   const completeLesson = (lessonId: string, earnedXp: number) => {
@@ -177,6 +188,7 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
     ...state,
     hydrated,
     prayersCompletedCount,
+    toggleThemeMode,
     completeLesson,
     cyclePrayerStatus,
     toggleAthanAlert,
@@ -195,4 +207,9 @@ export function useNoor() {
     throw new Error('useNoor must be used inside NoorProvider');
   }
   return ctx;
+}
+
+export function useOptionalThemeMode(): ThemeMode | null {
+  const ctx = useContext(NoorContext);
+  return ctx ? ctx.themeMode : null;
 }

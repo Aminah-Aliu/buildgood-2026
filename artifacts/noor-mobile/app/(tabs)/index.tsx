@@ -28,7 +28,14 @@ function triggerHaptic() {
 export default function LearnScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { xp, streakDays, completedLessonIds, prayersCompletedCount } = useNoor();
+  const {
+    xp,
+    streakDays,
+    completedLessonIds,
+    prayersCompletedCount,
+    themeMode,
+    toggleThemeMode,
+  } = useNoor();
   const [glossaryOpen, setGlossaryOpen] = useState<boolean>(false);
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 8;
@@ -100,6 +107,28 @@ export default function LearnScreen() {
               <Text style={[styles.statText, { color: colors.greenDark }]}>
                 {completedLessonIds.length}/99
               </Text>
+            </Pressable>
+
+            <Pressable
+              testID="toggle-theme-mode"
+              accessibilityLabel="Toggle light and dark theme"
+              onPress={() => {
+                triggerHaptic();
+                toggleThemeMode();
+              }}
+              style={({ pressed }) => [
+                styles.themeBtn,
+                {
+                  backgroundColor: colors.primarySoft,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <Feather
+                name={themeMode === 'dark' ? 'sun' : 'moon'}
+                size={15}
+                color={themeMode === 'dark' ? colors.yellow : colors.primary}
+              />
             </Pressable>
           </View>
         </View>
@@ -495,6 +524,13 @@ const styles = StyleSheet.create({
   statText: {
     fontSize: 13,
     fontFamily: 'Inter_700Bold',
+  },
+  themeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     paddingHorizontal: 18,
