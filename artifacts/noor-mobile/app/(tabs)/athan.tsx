@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
+import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -72,13 +72,12 @@ export default function AthanScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: topPadding, paddingBottom: bottomPadding },
         ]}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Header */}
         <View style={styles.headerRow}>
@@ -385,7 +384,7 @@ export default function AthanScreen() {
             })}
           </View>
         </View>
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }

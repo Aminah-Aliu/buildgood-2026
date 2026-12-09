@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -71,13 +71,12 @@ export default function FriendsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: topPadding, paddingBottom: bottomPadding },
         ]}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Header */}
         <View style={styles.headerRow}>
@@ -493,7 +492,7 @@ export default function FriendsScreen() {
             )}
           </View>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }

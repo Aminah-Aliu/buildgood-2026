@@ -3,11 +3,11 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -105,10 +105,9 @@ export default function LearnScreen() {
         </View>
       </View>
 
-      <ScrollView
+      <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Daily Worship Snapshot Strip */}
         <Pressable
@@ -350,7 +349,7 @@ export default function LearnScreen() {
             </View>
           );
         })}
-      </ScrollView>
+      </ScreenScrollView>
 
       {/* 99 Names Reference Modal */}
       <Modal
@@ -386,7 +385,7 @@ export default function LearnScreen() {
             </Pressable>
           </View>
 
-          <ScrollView style={styles.scrollView} contentContainerStyle={styles.glossaryList}>
+          <ScreenScrollView style={styles.scrollView} contentContainerStyle={styles.glossaryList}>
             {NAME_LESSONS.map((item) => {
               const mastered = completedLessonIds.includes(item.id);
               return (
@@ -438,7 +437,7 @@ export default function LearnScreen() {
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </ScreenScrollView>
         </View>
       </Modal>
     </View>

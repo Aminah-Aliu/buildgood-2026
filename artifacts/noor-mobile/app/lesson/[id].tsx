@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -203,10 +203,9 @@ export default function LessonScreen() {
         </View>
       </View>
 
-      <ScrollView
+      <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.lessonScroll}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {step === 0 ? (
           /* Study Card */
@@ -377,7 +376,7 @@ export default function LessonScreen() {
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </ScreenScrollView>
 
       {/* Bottom Feedback + Action Footer */}
       <View

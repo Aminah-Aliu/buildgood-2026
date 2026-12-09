@@ -2,11 +2,11 @@ import React from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -54,13 +54,12 @@ export default function SalatScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: topPadding, paddingBottom: bottomPadding },
         ]}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Header */}
         <View style={styles.headerRow}>
@@ -364,7 +363,7 @@ export default function SalatScreen() {
             })}
           </View>
         </View>
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }
