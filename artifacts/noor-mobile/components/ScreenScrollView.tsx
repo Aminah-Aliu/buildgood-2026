@@ -23,9 +23,10 @@ export function ScreenScrollView({
     const node = scrollInstance?.getScrollableNode?.();
     if (!node || typeof node.addEventListener !== 'function') return;
 
-    // Ensure CSS scrollability on web
+    // Ensure CSS scrollability and prevent accidental text selection while dragging on web
     node.style.overflowY = 'auto';
     node.style.touchAction = 'pan-y';
+    node.style.userSelect = 'none';
     (node.style as unknown as Record<string, string>).webkitOverflowScrolling = 'touch';
 
     let isPointerDown = false;

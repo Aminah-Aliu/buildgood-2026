@@ -71,14 +71,17 @@ export default function FriendsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScreenScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: topPadding, paddingBottom: bottomPadding },
+      {/* Pinned Header */}
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingTop: topPadding,
+            backgroundColor: colors.card,
+            borderBottomColor: colors.border,
+          },
         ]}
       >
-        {/* Header */}
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.eyebrow, { color: colors.orange }]}>
@@ -95,6 +98,15 @@ export default function FriendsScreen() {
             </Text>
           </View>
         </View>
+      </View>
+
+      <ScreenScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: 16, paddingBottom: bottomPadding },
+        ]}
+      >
 
         {/* Your Summary Strip */}
         <View
@@ -504,6 +516,11 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  topBar: {
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
   },
   scrollContent: {
     paddingHorizontal: 18,
