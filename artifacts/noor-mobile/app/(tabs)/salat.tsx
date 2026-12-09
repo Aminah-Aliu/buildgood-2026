@@ -170,7 +170,19 @@ export default function SalatScreen() {
             const status = todayPrayers[prayer.id];
             const isDone = status !== 'none';
             const isNext = nextUnprayed.id === prayer.id && !isDone;
-            const alertOn = athanAlerts[prayer.id];
+            const alertLevel = athanAlerts[prayer.id];
+            const alertIcon: 'megaphone' | 'notifications' | 'notifications-off' =
+              alertLevel === 'full'
+                ? 'megaphone'
+                : alertLevel === 'partial'
+                  ? 'notifications'
+                  : 'notifications-off';
+            const alertColor =
+              alertLevel === 'full'
+                ? colors.primary
+                : alertLevel === 'partial'
+                  ? colors.orange
+                  : colors.mutedForeground;
 
             return (
               <View
@@ -296,9 +308,9 @@ export default function SalatScreen() {
                   ]}
                 >
                   <Ionicons
-                    name={alertOn ? 'notifications' : 'notifications-off-outline'}
+                    name={alertIcon}
                     size={18}
-                    color={alertOn ? colors.orange : colors.mutedForeground}
+                    color={alertColor}
                   />
                 </Pressable>
               </View>

@@ -3,7 +3,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -12,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { useNoor } from '@/contexts/NoorContext';
+import { AthanAlertLevel, useNoor } from '@/contexts/NoorContext';
 import { MUEZZIN_OPTIONS, PRAYER_SCHEDULE } from '@/data/noorData';
 import { RubElHizbWatermark } from '@/components/GeometricPattern';
 
@@ -350,9 +349,14 @@ export default function AthanScreen() {
 
         {/* Per-Prayer Athan Schedule Toggles */}
         <View style={styles.sectionBlock}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Prayer Call Schedule
-          </Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              Prayer Call Schedule
+            </Text>
+            <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
+              Tap icon to cycle
+            </Text>
+          </View>
           <View
             style={[
               styles.scheduleCard,
@@ -360,7 +364,38 @@ export default function AthanScreen() {
             ]}
           >
             {PRAYER_SCHEDULE.map((prayer, index) => {
-              const enabled = athanAlerts[prayer.id];
+              const level: AthanAlertLevel = athanAlerts[prayer.id];
+              const iconName: 'megaphone' | 'notifications' | 'notifications-off' =
+                level === 'full'
+                  ? 'megaphone'
+                  : level === 'partial'
+                    ? 'notifications'
+                    : 'notifications-off';
+              const levelLabel =
+                level === 'full'
+                  ? 'Full Athan'
+                  : level === 'partial'
+                    ? 'Partial Athan'
+                    : 'Silent';
+              const iconBg =
+                level === 'full'
+                  ? colors.primarySoft
+                  : level === 'partial'
+                    ? colors.orangeSoft
+                    : colors.muted;
+              const iconColor =
+                level === 'full'
+                  ? colors.primary
+                  : level === 'partial'
+                    ? colors.orange
+                    : colors.mutedForeground;
+              const iconBorder =
+                level === 'full'
+                  ? colors.primary
+                  : level === 'partial'
+                    ? colors.orange
+                    : colors.border;
+
               return (
                 <View
                   key={prayer.id}
@@ -373,24 +408,33 @@ export default function AthanScreen() {
                 >
                   <View style={styles.scheduleLeft}>
                     <Text style={[styles.scheduleName, { color: colors.foreground }]}>
-                      {prayer.name}
+                      {prayer.name}{' '}
+                      <Text style={[styles.scheduleArabic, { color: colors.mutedForeground }]}>
+                        {prayer.arabic}
+                      </Text>
                     </Text>
                     <Text style={[styles.scheduleTime, { color: colors.mutedForeground }]}>
-                      {prayer.time} · {prayer.arabic}
+                      {prayer.time} · {levelLabel}
                     </Text>
                   </View>
-                  <Switch
-                    value={enabled}
-                    onValueChange={() => {
+                  <Pressable
+                    testID={`schedule-athan-${prayer.id}`}
+                    accessibilityLabel={`${prayer.name} alert: ${levelLabel}. Tap to change.`}
+                    onPress={() => {
                       triggerHaptic();
                       toggleAthanAlert(prayer.id);
                     }}
-                    trackColor={{
-                      false: colors.muted,
-                      true: colors.green,
-                    }}
-                    thumbColor={colors.card}
-                  />
+                    style={({ pressed }) => [
+                      styles.alertIconBtn,
+                      {
+                        backgroundColor: iconBg,
+                        borderColor: iconBorder,
+                        transform: [{ scale: pressed ? 0.92 : 1 }],
+                      },
+                    ]}
+                  >
+                    <Ionicons name={iconName} size={20} color={iconColor} />
+                  </Pressable>
                 </View>
               );
             })}
@@ -533,9 +577,18 @@ const styles = StyleSheet.create({
   sectionBlock: {
     gap: 10,
   },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
   sectionTitle: {
     fontSize: 17,
     fontFamily: 'Inter_700Bold',
+  },
+  sectionHint: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
   },
   modeRow: {
     flexDirection: 'row',
@@ -612,8 +665,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_600SemiBold',
   },
+  scheduleArabic: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+  },
   scheduleTime: {
     fontSize: 12,
     fontFamily: 'Inter_400Regular',
+  },
+  alertIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

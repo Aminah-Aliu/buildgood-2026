@@ -11,6 +11,7 @@ const STORAGE_KEY = 'noor_app_state_v1';
 
 export type PrayerStatus = 'none' | 'prayed' | 'on_time';
 export type ThemeMode = 'light' | 'dark';
+export type AthanAlertLevel = 'full' | 'partial' | 'none';
 
 interface PersistedState {
   themeMode: ThemeMode;
@@ -18,7 +19,7 @@ interface PersistedState {
   streakDays: number;
   completedLessonIds: string[];
   todayPrayers: Record<PrayerId, PrayerStatus>;
-  athanAlerts: Record<PrayerId, boolean>;
+  athanAlerts: Record<PrayerId, AthanAlertLevel>;
   selectedMuezzin: MuezzinOption['id'];
   athanMode: 'full' | 'gentle' | 'silent';
   friends: FriendProfile[];
@@ -37,11 +38,11 @@ const DEFAULT_STATE: PersistedState = {
     isha: 'none',
   },
   athanAlerts: {
-    fajr: true,
-    dhuhr: true,
-    asr: true,
-    maghrib: true,
-    isha: true,
+    fajr: 'full',
+    dhuhr: 'partial',
+    asr: 'full',
+    maghrib: 'full',
+    isha: 'none',
   },
   selectedMuezzin: 'makkah',
   athanMode: 'full',
@@ -75,11 +76,27 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           try {
             const parsed = JSON.parse(raw) as Partial<PersistedState>;
+            const rawAlerts = parsed.athanAlerts as
+              | Record<PrayerId, AthanAlertLevel | boolean>
+              | undefined;
+            const normalizedAlerts: Record<PrayerId, AthanAlertLevel> = {
+              ...DEFAULT_STATE.athanAlerts,
+            };
+            if (rawAlerts) {
+              (Object.keys(normalizedAlerts) as PrayerId[]).forEach((pid) => {
+                const v = rawAlerts[pid];
+                if (v === 'full' || v === 'partial' || v === 'none') {
+                  normalizedAlerts[pid] = v;
+                } else if (typeof v === 'boolean') {
+                  normalizedAlerts[pid] = v ? 'full' : 'none';
+                }
+              });
+            }
             setState((prev) => ({
               ...prev,
               ...parsed,
               todayPrayers: { ...prev.todayPrayers, ...(parsed.todayPrayers ?? {}) },
-              athanAlerts: { ...prev.athanAlerts, ...(parsed.athanAlerts ?? {}) },
+              athanAlerts: normalizedAlerts,
               friends: parsed.friends ?? prev.friends,
             }));
           } catch {
@@ -143,13 +160,18 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleAthanAlert = (prayerId: PrayerId) => {
-    updateState((prev) => ({
-      ...prev,
-      athanAlerts: {
-        ...prev.athanAlerts,
-        [prayerId]: !prev.athanAlerts[prayerId],
-      },
-    }));
+    updateState((prev) => {
+      const current = prev.athanAlerts[prayerId];
+      const next: AthanAlertLevel =
+        current === 'full' ? 'partial' : current === 'partial' ? 'none' : 'full';
+      return {
+        ...prev,
+        athanAlerts: {
+          ...prev.athanAlerts,
+          [prayerId]: next,
+        },
+      };
+    });
   };
 
   const setSelectedMuezzin = (id: MuezzinOption['id']) => {
