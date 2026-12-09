@@ -1,1 +1,2 @@
 - [Accessible Color Contrast](accessible-color-contrast.md) — always meet WCAG AA contrast across Light and Dark modes; use `*OnSoft` tokens on tinted/dark surfaces instead of raw brand fills.
+- [Explicit App Edit Requests](explicit-app-edit-requests.md) — only change the app when the user explicitly asks for a specific app change.

@@ -22,7 +22,6 @@ import {
   PRAYER_SCHEDULE,
   PrayerId,
   SUNRISE_TIME,
-  WEEKLY_SALAT_HISTORY,
 } from '@/data/noorData';
 import themeTokens from '@/constants/colors';
 
@@ -58,7 +57,6 @@ export default function SalatScreen() {
     athanMode,
     cyclePrayerStatus,
     toggleAthanAlert,
-    setSelectedMuezzin,
     setAthanMode,
   } = useNoor();
 
@@ -799,70 +797,6 @@ export default function SalatScreen() {
           )}
         </View>
 
-        {/* Weekly Salat Consistency Card */}
-        <View
-          style={[
-            styles.weeklyCard,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.weeklyHeader}>
-            <View style={styles.weeklyTitleCol}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                This Week&apos;s Consistency
-              </Text>
-              <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-                28 of 35 prayers completed
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.weekGrid}>
-            {WEEKLY_SALAT_HISTORY.map((day) => {
-              const count = day.isToday ? prayersCompletedCount : day.count;
-              return (
-                <View key={day.day} style={styles.dayCol}>
-                  <View style={styles.dotsCol}>
-                    {[4, 3, 2, 1, 0].map((slot) => {
-                      const filled = slot < count;
-                      return (
-                        <View
-                          key={slot}
-                          style={[
-                            styles.dot,
-                            {
-                              backgroundColor: filled
-                                ? day.isToday
-                                  ? colors.primary
-                                  : colors.green
-                                : colors.muted,
-                            },
-                          ]}
-                        />
-                      );
-                    })}
-                  </View>
-                  <Text
-                    style={[
-                      styles.dayLabel,
-                      {
-                        color: day.isToday
-                          ? colors.primaryOnSoft
-                          : colors.mutedForeground,
-                        fontFamily: day.isToday
-                          ? 'Inter_700Bold'
-                          : 'Inter_500Medium',
-                      },
-                    ]}
-                  >
-                    {day.day}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
         {/* Alert Style Selector */}
         <View style={styles.sectionBlock}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
@@ -921,73 +855,6 @@ export default function SalatScreen() {
           </View>
         </View>
 
-        {/* Muezzin Voice Selector */}
-        <View style={styles.sectionBlock}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Muezzin Voice
-          </Text>
-          <View style={styles.muezzinList}>
-            {MUEZZIN_OPTIONS.map((m) => {
-              const selected = m.id === selectedMuezzin;
-              return (
-                <Pressable
-                  key={m.id}
-                  testID={`muezzin-${m.id}`}
-                  onPress={() => {
-                    triggerHaptic();
-                    setSelectedMuezzin(m.id);
-                  }}
-                  style={({ pressed }) => [
-                    styles.muezzinCard,
-                    {
-                      backgroundColor: colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
-                      borderWidth: selected ? 1.5 : 1,
-                      opacity: pressed ? 0.9 : 1,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.muezzinIcon,
-                      {
-                        backgroundColor: selected
-                          ? colors.primary
-                          : colors.primarySoft,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={selected ? 'musical-notes' : 'mic-outline'}
-                      size={18}
-                      color={selected ? colors.yellow : colors.primaryOnSoft}
-                    />
-                  </View>
-                  <View style={styles.muezzinBody}>
-                    <Text style={[styles.muezzinName, { color: colors.foreground }]}>
-                      {m.name}
-                    </Text>
-                    <Text
-                      style={[styles.muezzinLocation, { color: colors.mutedForeground }]}
-                    >
-                      {m.location} · {m.duration}
-                    </Text>
-                  </View>
-                  {selected ? (
-                    <View
-                      style={[
-                        styles.selectedBadge,
-                        { backgroundColor: colors.greenSoft },
-                      ]}
-                    >
-                      <Ionicons name="checkmark" size={14} color={colors.greenOnSoft} />
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
       </ScreenScrollView>
     </View>
   );
@@ -1372,56 +1239,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     flexShrink: 0,
   },
-  weeklyCard: {
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    gap: 16,
-    overflow: 'hidden',
-  },
-  weeklyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  weeklyTitleCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  xpPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  xpPillText: {
-    fontSize: 11,
-    fontFamily: 'Inter_700Bold',
-  },
-  weekGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 6,
-  },
-  dayCol: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  dotsCol: {
-    gap: 5,
-  },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 5,
-  },
-  dayLabel: {
-    fontSize: 12,
-  },
   modeRow: {
     flexDirection: 'row',
     padding: 5,
@@ -1445,44 +1262,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter_600SemiBold',
     flexShrink: 1,
-  },
-  muezzinList: {
-    gap: 10,
-  },
-  muezzinCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 16,
-    gap: 12,
-    overflow: 'hidden',
-  },
-  muezzinIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  muezzinBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  muezzinName: {
-    fontSize: 15,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  muezzinLocation: {
-    fontSize: 12,
-    fontFamily: 'Inter_400Regular',
-  },
-  selectedBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
