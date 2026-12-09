@@ -197,7 +197,7 @@ export default function LessonScreen() {
 
         <View style={[styles.xpBadge, { backgroundColor: colors.yellowSoft }]}>
           <Ionicons name="star" size={14} color={colors.yellowDark} />
-          <Text style={[styles.xpBadgeText, { color: colors.yellowForeground }]}>
+          <Text style={[styles.xpBadgeText, { color: colors.yellowOnSoft }]}>
             +{lesson.xpReward}
           </Text>
         </View>
@@ -210,7 +210,7 @@ export default function LessonScreen() {
         {step === 0 ? (
           /* Study Card */
           <View style={styles.studyWrap}>
-            <Text style={[styles.stepTag, { color: colors.orange }]}>
+            <Text style={[styles.stepTag, { color: colors.orangeOnSoft }]}>
               NAME #{lesson.number} OF 99 · INTRODUCE
             </Text>
 
@@ -280,7 +280,7 @@ export default function LessonScreen() {
         ) : currentQuestion ? (
           /* Quiz Question */
           <View style={styles.quizWrap}>
-            <Text style={[styles.stepTag, { color: colors.orange }]}>
+            <Text style={[styles.stepTag, { color: colors.orangeOnSoft }]}>
               CHECK YOUR UNDERSTANDING · {step} OF {lesson.questions.length}
             </Text>
 
@@ -295,7 +295,7 @@ export default function LessonScreen() {
                   { backgroundColor: colors.primarySoft, borderColor: colors.border },
                 ]}
               >
-                <Text style={[styles.arabicHintText, { color: colors.primary }]}>
+                <Text style={[styles.arabicHintText, { color: colors.primaryOnSoft }]}>
                   {currentQuestion.arabicHint}
                 </Text>
               </View>
@@ -396,9 +396,9 @@ export default function LessonScreen() {
       >
         {answerState === 'correct' && currentQuestion ? (
           <View style={styles.feedbackRow}>
-            <Ionicons name="checkmark-circle" size={22} color={colors.greenDark} />
+            <Ionicons name="checkmark-circle" size={22} color={colors.greenOnSoft} />
             <View style={styles.feedbackTextCol}>
-              <Text style={[styles.feedbackTitle, { color: colors.greenDark }]}>
+              <Text style={[styles.feedbackTitle, { color: colors.greenOnSoft }]}>
                 MashaAllah! Spot on.
               </Text>
               <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
@@ -408,9 +408,9 @@ export default function LessonScreen() {
           </View>
         ) : answerState === 'wrong' ? (
           <View style={styles.feedbackRow}>
-            <Ionicons name="refresh-circle" size={22} color={colors.orange} />
+            <Ionicons name="refresh-circle" size={22} color={colors.orangeOnSoft} />
             <View style={styles.feedbackTextCol}>
-              <Text style={[styles.feedbackTitle, { color: colors.orange }]}>
+              <Text style={[styles.feedbackTitle, { color: colors.orangeOnSoft }]}>
                 Not quite — try another choice
               </Text>
               <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>

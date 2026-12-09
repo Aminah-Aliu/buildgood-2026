@@ -84,7 +84,7 @@ export default function FriendsScreen() {
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.orange }]}>
+            <Text style={[styles.eyebrow, { color: colors.orangeOnSoft }]}>
               COMMUNITY & CIRCLE
             </Text>
             <Text style={[styles.screenTitle, { color: colors.foreground }]}>
@@ -92,8 +92,8 @@ export default function FriendsScreen() {
             </Text>
           </View>
           <View style={[styles.circlePill, { backgroundColor: colors.primarySoft }]}>
-            <Feather name="users" size={14} color={colors.primary} />
-            <Text style={[styles.circlePillText, { color: colors.primary }]}>
+            <Feather name="users" size={14} color={colors.primaryOnSoft} />
+            <Text style={[styles.circlePillText, { color: colors.primaryOnSoft }]}>
               {followingList.length} Following
             </Text>
           </View>
@@ -224,7 +224,7 @@ export default function FriendsScreen() {
                 </Text>
                 <View style={[styles.goldTag, { backgroundColor: colors.yellowSoft }]}>
                   <Ionicons name="trophy" size={13} color={colors.yellowDark} />
-                  <Text style={[styles.goldTagText, { color: colors.yellowForeground }]}>
+                  <Text style={[styles.goldTagText, { color: colors.yellowOnSoft }]}>
                     XP & Salat
                   </Text>
                 </View>
@@ -269,7 +269,7 @@ export default function FriendsScreen() {
                     style={[
                       styles.leaderName,
                       {
-                        color: row.isMe ? colors.primary : colors.foreground,
+                        color: row.isMe ? colors.primaryOnSoft : colors.foreground,
                       },
                     ]}
                   >
@@ -277,7 +277,7 @@ export default function FriendsScreen() {
                   </Text>
 
                   <View style={[styles.miniSalatPill, { backgroundColor: colors.greenSoft }]}>
-                    <Text style={[styles.miniSalatText, { color: colors.greenDark }]}>
+                    <Text style={[styles.miniSalatText, { color: colors.greenOnSoft }]}>
                       {row.salatToday}/5 Salat
                     </Text>
                   </View>
@@ -352,20 +352,20 @@ export default function FriendsScreen() {
                   {/* Stats Chips */}
                   <View style={styles.friendStatsRow}>
                     <View style={[styles.fChip, { backgroundColor: colors.greenSoft }]}>
-                      <Ionicons name="checkmark-circle" size={14} color={colors.greenDark} />
-                      <Text style={[styles.fChipText, { color: colors.greenDark }]}>
+                      <Ionicons name="checkmark-circle" size={14} color={colors.greenOnSoft} />
+                      <Text style={[styles.fChipText, { color: colors.greenOnSoft }]}>
                         {friend.salatToday}/5 Salat
                       </Text>
                     </View>
                     <View style={[styles.fChip, { backgroundColor: colors.primarySoft }]}>
-                      <Feather name="book-open" size={13} color={colors.primary} />
-                      <Text style={[styles.fChipText, { color: colors.primary }]}>
+                      <Feather name="book-open" size={13} color={colors.primaryOnSoft} />
+                      <Text style={[styles.fChipText, { color: colors.primaryOnSoft }]}>
                         {friend.namesMastered}/99 Names
                       </Text>
                     </View>
                     <View style={[styles.fChip, { backgroundColor: colors.orangeSoft }]}>
-                      <Ionicons name="flame" size={14} color={colors.orange} />
-                      <Text style={[styles.fChipText, { color: colors.orange }]}>
+                      <Ionicons name="flame" size={14} color={colors.orangeOnSoft} />
+                      <Text style={[styles.fChipText, { color: colors.orangeOnSoft }]}>
                         {friend.streakDays}d
                       </Text>
                     </View>
@@ -395,7 +395,7 @@ export default function FriendsScreen() {
                         size={15}
                         color={
                           friend.encouragedToday
-                            ? colors.greenDark
+                            ? colors.greenOnSoft
                             : colors.orangeForeground
                         }
                       />
@@ -404,7 +404,7 @@ export default function FriendsScreen() {
                           styles.encourageText,
                           {
                             color: friend.encouragedToday
-                              ? colors.greenDark
+                              ? colors.greenOnSoft
                               : colors.orangeForeground,
                           },
                         ]}

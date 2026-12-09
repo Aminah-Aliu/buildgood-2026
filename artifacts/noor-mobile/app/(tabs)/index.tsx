@@ -71,20 +71,20 @@ export default function LearnScreen() {
             <View style={[styles.brandDot, { backgroundColor: colors.primary }]}>
               <Ionicons name="moon" size={14} color={colors.yellow} />
             </View>
-            <Text style={[styles.brandTitle, { color: colors.primary }]}>Noor</Text>
+            <Text style={[styles.brandTitle, { color: colors.primaryOnSoft }]}>Noor</Text>
           </View>
 
           <View style={styles.statsRow}>
             <View style={[styles.statPill, { backgroundColor: colors.orangeSoft }]}>
-              <Ionicons name="flame" size={16} color={colors.orange} />
-              <Text style={[styles.statText, { color: colors.orange }]}>
+              <Ionicons name="flame" size={16} color={colors.orangeOnSoft} />
+              <Text style={[styles.statText, { color: colors.orangeOnSoft }]}>
                 {streakDays}
               </Text>
             </View>
 
             <View style={[styles.statPill, { backgroundColor: colors.yellowSoft }]}>
               <Ionicons name="star" size={15} color={colors.yellowDark} />
-              <Text style={[styles.statText, { color: colors.yellowForeground }]}>
+              <Text style={[styles.statText, { color: colors.yellowOnSoft }]}>
                 {xp}
               </Text>
             </View>
@@ -103,8 +103,8 @@ export default function LearnScreen() {
                 },
               ]}
             >
-              <Feather name="book-open" size={14} color={colors.greenDark} />
-              <Text style={[styles.statText, { color: colors.greenDark }]}>
+              <Feather name="book-open" size={14} color={colors.greenOnSoft} />
+              <Text style={[styles.statText, { color: colors.greenOnSoft }]}>
                 {completedLessonIds.length}/99
               </Text>
             </Pressable>
@@ -127,7 +127,7 @@ export default function LearnScreen() {
               <Feather
                 name={themeMode === 'dark' ? 'sun' : 'moon'}
                 size={15}
-                color={themeMode === 'dark' ? colors.yellow : colors.primary}
+                color={themeMode === 'dark' ? colors.yellow : colors.primaryOnSoft}
               />
             </Pressable>
           </View>
@@ -155,7 +155,7 @@ export default function LearnScreen() {
           ]}
         >
           <View style={[styles.salatStripIcon, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name="time-outline" size={20} color={colors.primary} />
+            <Ionicons name="time-outline" size={20} color={colors.primaryOnSoft} />
           </View>
           <View style={styles.salatStripBody}>
             <Text style={[styles.salatStripTitle, { color: colors.foreground }]}>
@@ -166,7 +166,7 @@ export default function LearnScreen() {
             </Text>
           </View>
           <View style={[styles.salatBadge, { backgroundColor: colors.greenSoft }]}>
-            <Text style={[styles.salatBadgeText, { color: colors.greenDark }]}>
+            <Text style={[styles.salatBadgeText, { color: colors.greenOnSoft }]}>
               {prayersCompletedCount}/5
             </Text>
           </View>
@@ -446,7 +446,7 @@ export default function LearnScreen() {
                     <Text
                       style={[
                         styles.glossaryNumText,
-                        { color: mastered ? colors.greenDark : colors.primary },
+                        { color: mastered ? colors.greenOnSoft : colors.primaryOnSoft },
                       ]}
                     >
                       {item.number}
@@ -460,7 +460,7 @@ export default function LearnScreen() {
                       {item.meaning}
                     </Text>
                   </View>
-                  <Text style={[styles.glossaryArabic, { color: colors.primary }]}>
+                  <Text style={[styles.glossaryArabic, { color: colors.primaryOnSoft }]}>
                     {item.arabic}
                   </Text>
                 </Pressable>

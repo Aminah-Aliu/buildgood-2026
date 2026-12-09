@@ -48,7 +48,7 @@ function ClassicTabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryOnSoft,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
         tabBarLabelStyle: {
@@ -95,7 +95,7 @@ function ClassicTabLayout() {
               <Feather
                 name="book-open"
                 size={21}
-                color={focused ? colors.primary : colors.mutedForeground}
+                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />
             ),
         }}
@@ -115,7 +115,7 @@ function ClassicTabLayout() {
               <Feather
                 name="check-circle"
                 size={21}
-                color={focused ? colors.primary : colors.mutedForeground}
+                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />
             ),
         }}
@@ -135,7 +135,7 @@ function ClassicTabLayout() {
               <Feather
                 name="bell"
                 size={21}
-                color={focused ? colors.primary : colors.mutedForeground}
+                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />
             ),
         }}
@@ -155,7 +155,7 @@ function ClassicTabLayout() {
               <Feather
                 name="users"
                 size={21}
-                color={focused ? colors.primary : colors.mutedForeground}
+                color={focused ? colors.primaryOnSoft : colors.mutedForeground}
               />
             ),
         }}

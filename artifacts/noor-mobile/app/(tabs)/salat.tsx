@@ -67,7 +67,7 @@ export default function SalatScreen() {
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.orange }]}>
+            <Text style={[styles.eyebrow, { color: colors.orangeOnSoft }]}>
               DAILY SALAT TRACKER
             </Text>
             <Text style={[styles.screenTitle, { color: colors.foreground }]}>
@@ -75,8 +75,8 @@ export default function SalatScreen() {
             </Text>
           </View>
           <View style={[styles.streakChip, { backgroundColor: colors.orangeSoft }]}>
-            <Ionicons name="flame" size={18} color={colors.orange} />
-            <Text style={[styles.streakChipText, { color: colors.orange }]}>
+            <Ionicons name="flame" size={18} color={colors.orangeOnSoft} />
+            <Text style={[styles.streakChipText, { color: colors.orangeOnSoft }]}>
               {streakDays}d
             </Text>
           </View>
@@ -179,9 +179,9 @@ export default function SalatScreen() {
                   : 'notifications-off';
             const alertColor =
               alertLevel === 'full'
-                ? colors.primary
+                ? colors.primaryOnSoft
                 : alertLevel === 'partial'
-                  ? colors.orange
+                  ? colors.orangeOnSoft
                   : colors.mutedForeground;
 
             return (
@@ -225,10 +225,10 @@ export default function SalatScreen() {
                       size={20}
                       color={
                         isDone
-                          ? colors.greenDark
+                          ? colors.greenOnSoft
                           : isNext
-                            ? colors.orange
-                            : colors.primary
+                            ? colors.orangeOnSoft
+                            : colors.primaryOnSoft
                       }
                     />
                   </View>
@@ -248,7 +248,7 @@ export default function SalatScreen() {
                             { backgroundColor: colors.orangeSoft },
                           ]}
                         >
-                          <Text style={[styles.nextPillText, { color: colors.orange }]}>
+                          <Text style={[styles.nextPillText, { color: colors.orangeOnSoft }]}>
                             NEXT
                           </Text>
                         </View>
@@ -336,7 +336,7 @@ export default function SalatScreen() {
             </View>
             <View style={[styles.xpPill, { backgroundColor: colors.yellowSoft }]}>
               <Ionicons name="star" size={14} color={colors.yellowDark} />
-              <Text style={[styles.xpPillText, { color: colors.yellowForeground }]}>
+              <Text style={[styles.xpPillText, { color: colors.yellowOnSoft }]}>
                 +15 XP / Salat
               </Text>
             </View>

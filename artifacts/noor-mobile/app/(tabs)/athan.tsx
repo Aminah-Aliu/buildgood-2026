@@ -14,6 +14,11 @@ import { useColors } from '@/hooks/useColors';
 import { AthanAlertLevel, useNoor } from '@/contexts/NoorContext';
 import { MUEZZIN_OPTIONS, PRAYER_SCHEDULE } from '@/data/noorData';
 import { RubElHizbWatermark } from '@/components/GeometricPattern';
+import {
+  PrayerSkyBackdrop,
+  SkyBackdropMode,
+} from '@/components/PrayerSkyBackdrop';
+import themeTokens from '@/constants/colors';
 
 const WAVE_BARS = [12, 24, 18, 32, 22, 36, 16, 28, 20, 30, 14, 24];
 
@@ -38,6 +43,7 @@ export default function AthanScreen() {
   const [isCallingAthan, setIsCallingAthan] = useState<boolean>(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(6138); // 01:42:18
   const [waveTick, setWaveTick] = useState<number>(0);
+  const [skyMode, setSkyMode] = useState<SkyBackdropMode>('dawn-to-night');
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 12;
   const bottomPadding = Platform.OS === 'web' ? 110 : insets.bottom + 96;
@@ -84,7 +90,7 @@ export default function AthanScreen() {
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.orange }]}>
+            <Text style={[styles.eyebrow, { color: colors.orangeOnSoft }]}>
               ATHAN & PRAYER CALLS
             </Text>
             <Text style={[styles.screenTitle, { color: colors.foreground }]}>
@@ -92,8 +98,8 @@ export default function AthanScreen() {
             </Text>
           </View>
           <View style={[styles.locationPill, { backgroundColor: colors.primarySoft }]}>
-            <Feather name="map-pin" size={13} color={colors.primary} />
-            <Text style={[styles.locationText, { color: colors.primary }]}>
+            <Feather name="map-pin" size={13} color={colors.primaryOnSoft} />
+            <Text style={[styles.locationText, { color: colors.primaryOnSoft }]}>
               San Francisco
             </Text>
           </View>
@@ -318,7 +324,7 @@ export default function AthanScreen() {
                     <Ionicons
                       name={selected ? 'musical-notes' : 'mic-outline'}
                       size={18}
-                      color={selected ? colors.yellow : colors.primary}
+                      color={selected ? colors.yellow : colors.primaryOnSoft}
                     />
                   </View>
                   <View style={styles.muezzinBody}>
@@ -338,7 +344,7 @@ export default function AthanScreen() {
                         { backgroundColor: colors.greenSoft },
                       ]}
                     >
-                      <Ionicons name="checkmark" size={14} color={colors.greenDark} />
+                      <Ionicons name="checkmark" size={14} color={colors.greenOnSoft} />
                     </View>
                   ) : null}
                 </Pressable>
@@ -347,22 +353,66 @@ export default function AthanScreen() {
           </View>
         </View>
 
-        {/* Per-Prayer Athan Schedule Toggles */}
+        {/* Per-Prayer Athan Schedule with Sky Backdrop */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
               Prayer Call Schedule
             </Text>
-            <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-              Tap icon to cycle
-            </Text>
+            <View
+              style={[
+                styles.skyToggleWrap,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              {(
+                [
+                  { id: 'dawn-to-night', label: 'Dawn → Night' },
+                  { id: 'sun-path', label: 'Sun Path' },
+                ] as const
+              ).map((opt) => {
+                const active = skyMode === opt.id;
+                return (
+                  <Pressable
+                    key={opt.id}
+                    testID={`sky-mode-${opt.id}`}
+                    onPress={() => {
+                      triggerHaptic();
+                      setSkyMode(opt.id);
+                    }}
+                    style={[
+                      styles.skyTogglePill,
+                      {
+                        backgroundColor: active ? colors.primary : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.skyToggleText,
+                        {
+                          color: active
+                            ? colors.primaryForeground
+                            : colors.mutedForeground,
+                        },
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
+
           <View
             style={[
               styles.scheduleCard,
-              { backgroundColor: colors.card, borderColor: colors.border },
+              { borderColor: colors.primaryDark },
             ]}
           >
+            <PrayerSkyBackdrop mode={skyMode} />
+
             {PRAYER_SCHEDULE.map((prayer, index) => {
               const level: AthanAlertLevel = athanAlerts[prayer.id];
               const iconName: 'megaphone' | 'notifications' | 'notifications-off' =
@@ -379,22 +429,16 @@ export default function AthanScreen() {
                     : 'Silent';
               const iconBg =
                 level === 'full'
-                  ? colors.primarySoft
+                  ? themeTokens.sky.btnFullBg
                   : level === 'partial'
-                    ? colors.orangeSoft
-                    : colors.muted;
+                    ? themeTokens.sky.btnPartialBg
+                    : themeTokens.sky.btnSilentBg;
               const iconColor =
                 level === 'full'
-                  ? colors.primary
+                  ? colors.yellow
                   : level === 'partial'
-                    ? colors.orange
-                    : colors.mutedForeground;
-              const iconBorder =
-                level === 'full'
-                  ? colors.primary
-                  : level === 'partial'
-                    ? colors.orange
-                    : colors.border;
+                    ? themeTokens.sky.inkPrimary
+                    : themeTokens.sky.inkSecondary;
 
               return (
                 <View
@@ -402,18 +446,36 @@ export default function AthanScreen() {
                   style={[
                     styles.scheduleRow,
                     index < PRAYER_SCHEDULE.length - 1
-                      ? { borderBottomWidth: 1, borderBottomColor: colors.border }
+                      ? {
+                          borderBottomWidth: 1,
+                          borderBottomColor: themeTokens.sky.divider,
+                        }
                       : null,
                   ]}
                 >
                   <View style={styles.scheduleLeft}>
-                    <Text style={[styles.scheduleName, { color: colors.foreground }]}>
+                    <Text
+                      style={[
+                        styles.scheduleName,
+                        { color: themeTokens.sky.inkPrimary },
+                      ]}
+                    >
                       {prayer.name}{' '}
-                      <Text style={[styles.scheduleArabic, { color: colors.mutedForeground }]}>
+                      <Text
+                        style={[
+                          styles.scheduleArabic,
+                          { color: themeTokens.sky.inkSecondary },
+                        ]}
+                      >
                         {prayer.arabic}
                       </Text>
                     </Text>
-                    <Text style={[styles.scheduleTime, { color: colors.mutedForeground }]}>
+                    <Text
+                      style={[
+                        styles.scheduleTime,
+                        { color: themeTokens.sky.inkSecondary },
+                      ]}
+                    >
                       {prayer.time} · {levelLabel}
                     </Text>
                   </View>
@@ -428,7 +490,7 @@ export default function AthanScreen() {
                       styles.alertIconBtn,
                       {
                         backgroundColor: iconBg,
-                        borderColor: iconBorder,
+                        borderColor: themeTokens.sky.btnBorder,
                         transform: [{ scale: pressed ? 0.92 : 1 }],
                       },
                     ]}
@@ -579,16 +641,29 @@ const styles = StyleSheet.create({
   },
   sectionHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   sectionTitle: {
     fontSize: 17,
     fontFamily: 'Inter_700Bold',
   },
-  sectionHint: {
-    fontSize: 12,
-    fontFamily: 'Inter_400Regular',
+  skyToggleWrap: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 2,
+  },
+  skyTogglePill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 7,
+  },
+  skyToggleText: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
   },
   modeRow: {
     flexDirection: 'row',
@@ -647,23 +722,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scheduleCard: {
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     overflow: 'hidden',
+    position: 'relative',
   },
   scheduleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    paddingHorizontal: 18,
+    paddingVertical: 15,
   },
   scheduleLeft: {
     gap: 2,
   },
   scheduleName: {
-    fontSize: 15,
-    fontFamily: 'Inter_600SemiBold',
+    fontSize: 16,
+    fontFamily: 'Inter_700Bold',
   },
   scheduleArabic: {
     fontSize: 13,
