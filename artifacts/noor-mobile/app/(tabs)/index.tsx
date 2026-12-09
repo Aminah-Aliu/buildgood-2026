@@ -106,8 +106,9 @@ export default function LearnScreen() {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Daily Worship Snapshot Strip */}
         <Pressable
@@ -385,7 +386,7 @@ export default function LearnScreen() {
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.glossaryList}>
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.glossaryList}>
             {NAME_LESSONS.map((item) => {
               const mastered = completedLessonIds.includes(item.id);
               return (
@@ -446,6 +447,10 @@ export default function LearnScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  scrollView: {
     flex: 1,
   },
   topBar: {

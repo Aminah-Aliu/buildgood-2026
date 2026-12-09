@@ -204,8 +204,9 @@ export default function LessonScreen() {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.lessonScroll}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {step === 0 ? (
           /* Study Card */
@@ -474,6 +475,10 @@ export default function LessonScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  scrollView: {
     flex: 1,
   },
   lessonHeader: {

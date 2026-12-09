@@ -55,11 +55,12 @@ export default function SalatScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: topPadding, paddingBottom: bottomPadding },
         ]}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Header */}
         <View style={styles.headerRow}>
@@ -370,6 +371,10 @@ export default function SalatScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
