@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Image,
   ImageSourcePropType,
+  Modal,
+  PanResponder,
   Platform,
   Pressable,
   StyleSheet,
@@ -45,6 +48,12 @@ function triggerHaptic() {
   }
 }
 
+function triggerLightHaptic() {
+  if (Platform.OS !== 'web') {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }
+}
+
 export default function SalatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -54,10 +63,8 @@ export default function SalatScreen() {
     streakDays,
     athanAlerts,
     selectedMuezzin,
-    athanMode,
     cyclePrayerStatus,
-    toggleAthanAlert,
-    setAthanMode,
+    setAthanAlert,
   } = useNoor();
 
   const [isCallingAthan, setIsCallingAthan] = useState<boolean>(false);
@@ -65,6 +72,51 @@ export default function SalatScreen() {
   const [waveTick, setWaveTick] = useState<number>(0);
   const [scheduleStyle, setScheduleStyle] =
     useState<ScheduleStyleMode>('painted');
+  const [sheetPrayerId, setSheetPrayerId] = useState<PrayerId | null>(null);
+  const sheetTranslateY = useRef(new Animated.Value(500)).current;
+
+  const dismissNotificationSheet = () => {
+    Animated.timing(sheetTranslateY, {
+      toValue: 500,
+      duration: 210,
+      useNativeDriver: true,
+    }).start(() => setSheetPrayerId(null));
+  };
+
+  const sheetPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderMove: (_event, gesture) =>
+          sheetTranslateY.setValue(Math.max(0, gesture.dy)),
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.dy > 90 || gesture.vy > 0.8) {
+            dismissNotificationSheet();
+          } else {
+            Animated.spring(sheetTranslateY, {
+              toValue: 0,
+              useNativeDriver: true,
+              damping: 24,
+              stiffness: 240,
+            }).start();
+          }
+        },
+      }),
+    [sheetTranslateY],
+  );
+
+  useEffect(() => {
+    if (sheetPrayerId) {
+      sheetTranslateY.setValue(500);
+      Animated.spring(sheetTranslateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        damping: 25,
+        stiffness: 220,
+      }).start();
+    }
+  }, [sheetPrayerId, sheetTranslateY]);
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 12;
   const bottomPadding = Platform.OS === 'web' ? 110 : insets.bottom + 96;
@@ -105,17 +157,17 @@ export default function SalatScreen() {
     const status = todayPrayers[prayerId];
     const isDone = status !== 'none';
     const level: AthanAlertLevel = athanAlerts[prayerId];
-    const iconName: 'megaphone' | 'notifications' | 'notifications-off' =
+    const iconName: 'volume-high' | 'notifications' | 'notifications-off' =
       level === 'full'
-        ? 'megaphone'
+        ? 'volume-high'
         : level === 'partial'
           ? 'notifications'
           : 'notifications-off';
     const levelLabel =
       level === 'full'
-        ? 'Full Athan'
+        ? 'Adhan'
         : level === 'partial'
-          ? 'Partial Athan'
+          ? 'Notification'
           : 'Silent';
     const iconBg =
       level === 'full'
@@ -172,10 +224,10 @@ export default function SalatScreen() {
 
         <Pressable
           testID={`schedule-athan-${prayerId}`}
-          accessibilityLabel={`${prayerName} alert: ${levelLabel}. Tap to change.`}
+          accessibilityRole="button"
+          accessibilityLabel={`${prayerName} notifications: ${levelLabel}. Choose notification setting.`}
           onPress={() => {
-            triggerHaptic();
-            toggleAthanAlert(prayerId);
+            setSheetPrayerId(prayerId);
           }}
           style={({ pressed }) => [
             styles.alertIconBtn,
@@ -457,9 +509,9 @@ export default function SalatScreen() {
                 const level = athanAlerts[prayer.id];
                 const levelLabel =
                   level === 'full'
-                    ? 'Full Athan'
+                    ? 'Adhan'
                     : level === 'partial'
-                      ? 'Partial Athan'
+                      ? 'Notification'
                       : 'Silent';
 
                 return (
@@ -581,9 +633,9 @@ export default function SalatScreen() {
                 const level = athanAlerts[prayer.id];
                 const levelLabel =
                   level === 'full'
-                    ? 'Full Athan'
+                    ? 'Adhan'
                     : level === 'partial'
-                      ? 'Partial Athan'
+                      ? 'Notification'
                       : 'Silent';
 
                 return (
@@ -703,9 +755,9 @@ export default function SalatScreen() {
                 const level = athanAlerts[prayer.id];
                 const levelLabel =
                   level === 'full'
-                    ? 'Full Athan'
+                    ? 'Adhan'
                     : level === 'partial'
-                      ? 'Partial Athan'
+                      ? 'Notification'
                       : 'Silent';
 
                 return (
@@ -797,65 +849,157 @@ export default function SalatScreen() {
           )}
         </View>
 
-        {/* Alert Style Selector */}
-        <View style={styles.sectionBlock}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Athan Alert Style
-          </Text>
-          <View
+      </ScreenScrollView>
+
+      <Modal
+        visible={sheetPrayerId !== null}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={dismissNotificationSheet}
+      >
+        <View style={styles.sheetModalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification settings"
+            onPress={dismissNotificationSheet}
             style={[
-              styles.modeRow,
-              { backgroundColor: colors.card, borderColor: colors.border },
+              styles.sheetBackdrop,
+              { backgroundColor: colors.darkOverlay },
+            ]}
+          />
+          <Animated.View
+            {...sheetPanResponder.panHandlers}
+            accessibilityViewIsModal
+            style={[
+              styles.notificationSheet,
+              {
+                backgroundColor: colors.primaryDark,
+                borderColor: colors.border,
+                paddingBottom: Math.max(insets.bottom, 18) + 12,
+              },
+              { transform: [{ translateY: sheetTranslateY }] },
             ]}
           >
-            {(
-              [
-                { id: 'full', label: 'Full Athan', icon: 'volume-2' },
-                { id: 'gentle', label: 'Takbir Chime', icon: 'bell' },
-                { id: 'silent', label: 'Visual Only', icon: 'eye' },
-              ] as const
-            ).map((opt) => {
-              const selected = athanMode === opt.id;
+            <View style={styles.sheetDragArea}>
+              <View
+                style={[
+                  styles.sheetHandle,
+                  { backgroundColor: colors.whiteOverlay80 },
+                ]}
+              />
+              <Text style={[styles.sheetPrayerName, { color: colors.yellow }]}>
+                {PRAYER_SCHEDULE.find((prayer) => prayer.id === sheetPrayerId)?.name}
+              </Text>
+              <Text
+                accessibilityRole="header"
+                style={[styles.sheetTitle, { color: colors.primaryForeground }]}
+              >
+                Notifications
+              </Text>
+            </View>
+
+            {([
+              {
+                level: 'none',
+                title: 'Silent',
+                description: 'No notifications or adhan.',
+                icon: 'notifications-off',
+              },
+              {
+                level: 'partial',
+                title: 'Notification',
+                description: 'Banner notification with default sound. No adhan.',
+                icon: 'notifications',
+              },
+              {
+                level: 'full',
+                title: 'Adhan',
+                description: 'Plays the adhan plus a banner notification.',
+                icon: 'volume-high',
+              },
+            ] as const).map((option) => {
+              const selected = sheetPrayerId
+                ? athanAlerts[sheetPrayerId] === option.level
+                : false;
               return (
                 <Pressable
-                  key={opt.id}
-                  testID={`athan-mode-${opt.id}`}
+                  key={option.level}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={`${option.title}. ${option.description}`}
+                  testID={`notification-choice-${option.level}`}
                   onPress={() => {
-                    triggerHaptic();
-                    setAthanMode(opt.id);
+                    if (!sheetPrayerId) return;
+                    triggerLightHaptic();
+                    setAthanAlert(sheetPrayerId, option.level);
+                    dismissNotificationSheet();
                   }}
-                  style={[
-                    styles.modePill,
+                  style={({ pressed }) => [
+                    styles.notificationOption,
+                    selected && styles.notificationOptionSelected,
                     {
-                      backgroundColor: selected ? colors.primary : 'transparent',
+                      borderColor: selected ? colors.yellow : colors.whiteOverlay20,
+                      backgroundColor: selected
+                        ? colors.whiteOverlay10
+                        : 'transparent',
                     },
+                    { transform: [{ scale: pressed ? 0.985 : 1 }] },
                   ]}
                 >
-                  <Feather
-                    name={opt.icon}
-                    size={14}
-                    color={selected ? colors.yellow : colors.mutedForeground}
-                  />
-                  <Text
-                    numberOfLines={1}
+                  <View
                     style={[
-                      styles.modeLabel,
+                      styles.optionIconWrap,
                       {
-                        color: selected
-                          ? colors.primaryForeground
-                          : colors.mutedForeground,
+                        backgroundColor: selected
+                          ? colors.whiteOverlay10
+                          : 'transparent',
                       },
                     ]}
                   >
-                    {opt.label}
-                  </Text>
+                    <Ionicons
+                      name={option.icon}
+                      size={20}
+                      color={
+                        selected ? colors.yellow : colors.primaryForeground
+                      }
+                    />
+                  </View>
+                  <View style={styles.optionCopy}>
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        {
+                          color: selected
+                            ? colors.yellow
+                            : colors.primaryForeground,
+                        },
+                      ]}
+                    >
+                      {option.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.optionDescription,
+                        { color: colors.whiteOverlay80 },
+                      ]}
+                    >
+                      {option.description}
+                    </Text>
+                  </View>
+                  {selected ? (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color={colors.yellow}
+                    />
+                  ) : null}
                 </Pressable>
               );
             })}
-          </View>
+          </Animated.View>
         </View>
-
-      </ScreenScrollView>
+      </Modal>
     </View>
   );
 }
@@ -864,6 +1008,86 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     overflow: 'hidden',
+  },
+  sheetModalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  notificationSheet: {
+    width: '100%',
+    paddingHorizontal: 22,
+    paddingTop: 10,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    gap: 10,
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.24,
+    shadowRadius: 20,
+    elevation: 18,
+  },
+  sheetDragArea: {
+    alignItems: 'center',
+    paddingBottom: 8,
+  },
+  sheetHandle: {
+    width: 42,
+    height: 5,
+    borderRadius: 999,
+    marginBottom: 17,
+  },
+  sheetPrayerName: {
+    fontSize: 12,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    fontFamily: 'Inter_700Bold',
+    marginBottom: 4,
+  },
+  sheetTitle: {
+    fontSize: 22,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: -0.3,
+  },
+  notificationOption: {
+    minHeight: 76,
+    borderWidth: 1,
+    borderRadius: 17,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  notificationOptionSelected: {
+    borderWidth: 1.5,
+  },
+  optionIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionCopy: {
+    flex: 1,
+    gap: 3,
+  },
+  optionTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+  },
+  optionDescription: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontFamily: 'Inter_400Regular',
+    flexShrink: 1,
   },
   topBar: {
     paddingHorizontal: 18,
@@ -1238,29 +1462,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Inter_600SemiBold',
     flexShrink: 0,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    padding: 5,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 4,
-    overflow: 'hidden',
-  },
-  modePill: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 4,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  modeLabel: {
-    fontSize: 11,
-    fontFamily: 'Inter_600SemiBold',
-    flexShrink: 1,
   },
 });

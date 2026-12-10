@@ -38,11 +38,11 @@ const DEFAULT_STATE: PersistedState = {
     isha: 'none',
   },
   athanAlerts: {
-    fajr: 'full',
+    fajr: 'partial',
     dhuhr: 'partial',
-    asr: 'full',
-    maghrib: 'full',
-    isha: 'none',
+    asr: 'partial',
+    maghrib: 'partial',
+    isha: 'partial',
   },
   selectedMuezzin: 'makkah',
   athanMode: 'full',
@@ -56,6 +56,7 @@ interface NoorContextValue extends PersistedState {
   completeLesson: (lessonId: string, earnedXp: number) => void;
   cyclePrayerStatus: (prayerId: PrayerId) => void;
   toggleAthanAlert: (prayerId: PrayerId) => void;
+  setAthanAlert: (prayerId: PrayerId, level: AthanAlertLevel) => void;
   setSelectedMuezzin: (id: MuezzinOption['id']) => void;
   setAthanMode: (mode: 'full' | 'gentle' | 'silent') => void;
   toggleFollowFriend: (friendId: string) => void;
@@ -174,6 +175,16 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const setAthanAlert = (prayerId: PrayerId, level: AthanAlertLevel) => {
+    updateState((prev) => ({
+      ...prev,
+      athanAlerts: {
+        ...prev.athanAlerts,
+        [prayerId]: level,
+      },
+    }));
+  };
+
   const setSelectedMuezzin = (id: MuezzinOption['id']) => {
     updateState((prev) => ({ ...prev, selectedMuezzin: id }));
   };
@@ -214,6 +225,7 @@ export function NoorProvider({ children }: { children: React.ReactNode }) {
     completeLesson,
     cyclePrayerStatus,
     toggleAthanAlert,
+    setAthanAlert,
     setSelectedMuezzin,
     setAthanMode,
     toggleFollowFriend,
