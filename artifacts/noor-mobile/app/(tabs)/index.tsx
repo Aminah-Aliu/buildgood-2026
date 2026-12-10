@@ -211,7 +211,7 @@ export default function LearnScreen() {
                 <View style={styles.unitBannerContent}>
                   <View style={styles.unitEyebrowRow}>
                     <Text style={[styles.unitEyebrow, { color: colors.yellow }]}>
-                      UNIT {unit.number} · ASMA UL HUSNA
+                      SECTION {unit.number} · ASMA UL HUSNA
                     </Text>
                     <View
                       style={[

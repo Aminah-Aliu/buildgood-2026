@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import {
+  TextInput,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { KeyboardAvoidingView as KeyboardControllerAvoidingView } from 'react-native-keyboard-controller';
 import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,6 +16,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useNoor } from '@/contexts/NoorContext';
 import { NAME_LESSONS } from '@/data/noorData';
+import type { QuizQuestionKind } from '@/data/noorData';
 import { RubElHizbWatermark } from '@/components/GeometricPattern';
 
 function triggerHaptic(kind: 'light' | 'success' | 'error' = 'light') {
@@ -25,6 +28,24 @@ function triggerHaptic(kind: 'light' | 'success' | 'error' = 'light') {
   } else {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   }
+}
+
+const QUESTION_KIND_LABELS: Record<QuizQuestionKind, string> = {
+  recognition: 'Choose the meaning',
+  matching: 'Find the match',
+  completion: 'Complete the thought',
+  'true-false': 'Check the idea',
+  retrieval: 'Recall from memory',
+  scenario: 'Apply it in context',
+  reflection: 'Personal reflection',
+};
+
+function normalizeAnswer(value: string): string {
+  return value
+    .toLocaleLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
 }
 
 export default function LessonScreen() {
@@ -41,6 +62,8 @@ export default function LessonScreen() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [answerState, setAnswerState] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [playingAudio, setPlayingAudio] = useState<boolean>(false);
+  const [shortAnswer, setShortAnswer] = useState<string>('');
+  const [reflectionAnswer, setReflectionAnswer] = useState<string>('');
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 10;
   const bottomPadding = Platform.OS === 'web' ? 34 : Math.max(insets.bottom, 20);
@@ -48,6 +71,25 @@ export default function LessonScreen() {
   const isComplete = step >= totalSteps;
   const progressPct = Math.min(1, step / totalSteps);
   const currentQuestion = step > 0 && !isComplete ? lesson.questions[step - 1] : null;
+  const isReflectionQuestion = currentQuestion?.kind === 'reflection';
+  const isTypedRecall = currentQuestion?.kind === 'retrieval';
+  const isActionDisabled =
+    step > 0 &&
+    !isReflectionQuestion &&
+    (isTypedRecall ? shortAnswer.trim().length === 0 : selectedOption === null);
+
+  const advanceToNextQuestion = () => {
+    const nextStep = step + 1;
+    setSelectedOption(null);
+    setAnswerState('idle');
+    setShortAnswer('');
+    setReflectionAnswer('');
+    setStep(nextStep);
+    if (nextStep >= totalSteps) {
+      triggerHaptic('success');
+      completeLesson(lesson.id, lesson.xpReward);
+    }
+  };
 
   const handleCheckOrContinue = () => {
     if (step === 0) {
@@ -58,9 +100,28 @@ export default function LessonScreen() {
 
     if (!currentQuestion) return;
 
+    if (currentQuestion.kind === 'reflection') {
+      triggerHaptic('light');
+      advanceToNextQuestion();
+      return;
+    }
+
     if (answerState === 'idle') {
-      if (selectedOption === null) return;
-      if (selectedOption === currentQuestion.correctIndex) {
+      const isCorrect =
+        currentQuestion.kind === 'retrieval'
+          ? shortAnswer.trim().length > 0 &&
+            (currentQuestion.acceptedAnswers ?? []).some(
+              (answer) => normalizeAnswer(answer) === normalizeAnswer(shortAnswer),
+            )
+          : selectedOption !== null &&
+            selectedOption === currentQuestion.correctIndex;
+      if (
+        (currentQuestion.kind === 'retrieval' && !shortAnswer.trim()) ||
+        (currentQuestion.kind !== 'retrieval' && selectedOption === null)
+      ) {
+        return;
+      }
+      if (isCorrect) {
         triggerHaptic('success');
         setAnswerState('correct');
       } else {
@@ -72,19 +133,12 @@ export default function LessonScreen() {
 
     if (answerState === 'wrong') {
       setSelectedOption(null);
+      setShortAnswer('');
       setAnswerState('idle');
       return;
     }
 
-    // Move to next step
-    const nextStep = step + 1;
-    setSelectedOption(null);
-    setAnswerState('idle');
-    setStep(nextStep);
-    if (nextStep >= totalSteps) {
-      triggerHaptic('success');
-      completeLesson(lesson.id, lesson.xpReward);
-    }
+    advanceToNextQuestion();
   };
 
   if (isComplete) {
@@ -167,12 +221,17 @@ export default function LessonScreen() {
   }
 
   return (
-    <View
-      style={[
-        styles.screen,
-        { backgroundColor: colors.background, paddingTop: topPadding },
-      ]}
+    <KeyboardControllerAvoidingView
+      style={styles.keyboardAvoid}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      keyboardVerticalOffset={0}
     >
+      <View
+        style={[
+          styles.screen,
+          { backgroundColor: colors.background, paddingTop: topPadding },
+        ]}
+      >
       {/* Top Progress Header */}
       <View style={styles.lessonHeader}>
         <Pressable
@@ -206,6 +265,8 @@ export default function LessonScreen() {
       <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.lessonScroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
       >
         {step === 0 ? (
           /* Study Card */
@@ -281,99 +342,178 @@ export default function LessonScreen() {
           /* Quiz Question */
           <View style={styles.quizWrap}>
             <Text style={[styles.stepTag, { color: colors.orangeOnSoft }]}>
-              CHECK YOUR UNDERSTANDING · {step} OF {lesson.questions.length}
+              {QUESTION_KIND_LABELS[currentQuestion.kind].toUpperCase()} · {step} OF {lesson.questions.length}
             </Text>
 
             <Text style={[styles.questionPrompt, { color: colors.foreground }]}>
               {currentQuestion.prompt}
             </Text>
 
-            {currentQuestion.arabicHint ? (
+            {currentQuestion.kind === 'reflection' ? (
               <View
                 style={[
-                  styles.arabicHintBox,
-                  { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                  styles.answerEntryCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
                 ]}
               >
-                <Text style={[styles.arabicHintText, { color: colors.primaryOnSoft }]}>
-                  {currentQuestion.arabicHint}
+                <Text style={[styles.answerEntryHint, { color: colors.mutedForeground }]}>
+                  Optional · not scored · not submitted
+                </Text>
+                <TextInput
+                  accessibilityLabel="Optional private reflection answer"
+                  accessibilityHint="This reflection is optional and is not saved."
+                  value={reflectionAnswer}
+                  onChangeText={setReflectionAnswer}
+                  placeholder="Write a few words, or continue without answering"
+                  placeholderTextColor={colors.mutedForeground}
+                  multiline
+                  maxLength={240}
+                  textAlignVertical="top"
+                  style={[
+                    styles.answerInput,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                />
+                <Text style={[styles.answerEntryHint, { color: colors.mutedForeground }]}>
+                  You can skip this and keep going.
                 </Text>
               </View>
-            ) : null}
-
-            <View style={styles.optionsList}>
-              {currentQuestion.options.map((opt, idx) => {
-                const isSelected = selectedOption === idx;
-                const isCorrectHighlight =
-                  answerState === 'correct' && idx === currentQuestion.correctIndex;
-                const isWrongHighlight = answerState === 'wrong' && isSelected;
-
-                const borderColor = isCorrectHighlight
-                  ? colors.green
-                  : isWrongHighlight
-                    ? colors.destructive
-                    : isSelected
-                      ? colors.primary
-                      : colors.border;
-
-                const bgColor = isCorrectHighlight
-                  ? colors.greenSoft
-                  : isWrongHighlight
-                    ? colors.destructiveSoft
-                    : isSelected
-                      ? colors.primarySoft
-                      : colors.card;
-
-                return (
-                  <Pressable
-                    key={opt}
-                    testID={`quiz-option-${idx}`}
-                    disabled={answerState === 'correct'}
-                    onPress={() => {
-                      triggerHaptic('light');
-                      setSelectedOption(idx);
-                      if (answerState === 'wrong') setAnswerState('idle');
-                    }}
-                    style={({ pressed }) => [
-                      styles.optionCard,
-                      {
-                        backgroundColor: bgColor,
-                        borderColor,
-                        borderBottomColor: borderColor,
-                        opacity: pressed ? 0.9 : 1,
-                      },
+            ) : currentQuestion.kind === 'retrieval' ? (
+              <View
+                style={[
+                  styles.answerEntryCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.answerEntryHint, { color: colors.mutedForeground }]}>
+                  Try to recall it before looking back at the Name card.
+                </Text>
+                <TextInput
+                  accessibilityLabel="Type your recall answer"
+                  accessibilityHint="Your answer is checked in this lesson and is not saved."
+                  testID="quiz-short-answer"
+                  value={shortAnswer}
+                  editable={answerState !== 'correct'}
+                  onChangeText={(value) => {
+                    setShortAnswer(value);
+                    if (answerState === 'wrong') setAnswerState('idle');
+                  }}
+                  placeholder="Type your answer"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  returnKeyType="done"
+                  maxLength={100}
+                  style={[
+                    styles.answerInput,
+                    {
+                      minHeight: 56,
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                />
+              </View>
+            ) : (
+              <>
+                {currentQuestion.arabicHint ? (
+                  <View
+                    style={[
+                      styles.arabicHintBox,
+                      { backgroundColor: colors.primarySoft, borderColor: colors.border },
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.optionIndex,
-                        {
-                          backgroundColor: isSelected
-                            ? colors.primary
-                            : colors.muted,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.optionIndexText,
+                    <Text style={[styles.arabicHintText, { color: colors.primaryOnSoft }]}>
+                      {currentQuestion.arabicHint}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.optionsList}>
+                  {(currentQuestion.options ?? []).map((opt, idx) => {
+                    const isSelected = selectedOption === idx;
+                    const isCorrectHighlight =
+                      answerState === 'correct' && idx === currentQuestion.correctIndex;
+                    const isWrongHighlight = answerState === 'wrong' && isSelected;
+
+                    const borderColor = isCorrectHighlight
+                      ? colors.green
+                      : isWrongHighlight
+                        ? colors.destructive
+                        : isSelected
+                          ? colors.primary
+                          : colors.border;
+
+                    const bgColor = isCorrectHighlight
+                      ? colors.greenSoft
+                      : isWrongHighlight
+                        ? colors.destructiveSoft
+                        : isSelected
+                          ? colors.primarySoft
+                          : colors.card;
+
+                    return (
+                      <Pressable
+                        key={opt}
+                        testID={`quiz-option-${idx}`}
+                        accessibilityRole="button"
+                        accessibilityState={{
+                          selected: isSelected,
+                          disabled: answerState === 'correct',
+                        }}
+                        disabled={answerState === 'correct'}
+                        onPress={() => {
+                          triggerHaptic('light');
+                          setSelectedOption(idx);
+                          if (answerState === 'wrong') setAnswerState('idle');
+                        }}
+                        style={({ pressed }) => [
+                          styles.optionCard,
                           {
-                            color: isSelected
-                              ? colors.primaryForeground
-                              : colors.mutedForeground,
+                            backgroundColor: bgColor,
+                            borderColor,
+                            borderBottomColor: borderColor,
+                            opacity: pressed ? 0.9 : 1,
                           },
                         ]}
                       >
-                        {idx + 1}
-                      </Text>
-                    </View>
-                    <Text style={[styles.optionLabel, { color: colors.foreground }]}>
-                      {opt}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                        <View
+                          style={[
+                            styles.optionIndex,
+                            {
+                              backgroundColor: isSelected
+                                ? colors.primary
+                                : colors.muted,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.optionIndexText,
+                              {
+                                color: isSelected
+                                  ? colors.primaryForeground
+                                  : colors.mutedForeground,
+                              },
+                            ]}
+                          >
+                            {idx + 1}
+                          </Text>
+                        </View>
+                        <Text style={[styles.optionLabel, { color: colors.foreground }]}>
+                          {opt}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            )}
           </View>
         ) : null}
       </ScreenScrollView>
@@ -411,7 +551,9 @@ export default function LessonScreen() {
             <Ionicons name="refresh-circle" size={22} color={colors.orangeOnSoft} />
             <View style={styles.feedbackTextCol}>
               <Text style={[styles.feedbackTitle, { color: colors.orangeOnSoft }]}>
-                Not quite — try another choice
+                {isTypedRecall
+                  ? 'Not quite — give it another try'
+                  : 'Not quite — try another choice'}
               </Text>
               <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
                 Remember: {lesson.transliteration} means &ldquo;{lesson.meaning}&rdquo;.
@@ -422,13 +564,13 @@ export default function LessonScreen() {
 
         <Pressable
           testID="lesson-primary-action"
-          disabled={step > 0 && selectedOption === null}
+          disabled={isActionDisabled}
           onPress={handleCheckOrContinue}
           style={({ pressed }) => [
             styles.primaryActionBtn,
             {
               backgroundColor:
-                step > 0 && selectedOption === null
+                isActionDisabled
                   ? colors.muted
                   : answerState === 'correct'
                     ? colors.green
@@ -436,7 +578,7 @@ export default function LessonScreen() {
                       ? colors.orange
                       : colors.primary,
               borderBottomColor:
-                step > 0 && selectedOption === null
+                isActionDisabled
                   ? colors.border
                   : answerState === 'correct'
                     ? colors.greenDark
@@ -452,7 +594,7 @@ export default function LessonScreen() {
               styles.primaryActionText,
               {
                 color:
-                  step > 0 && selectedOption === null
+                  isActionDisabled
                     ? colors.mutedForeground
                     : colors.primaryForeground,
               },
@@ -460,19 +602,27 @@ export default function LessonScreen() {
           >
             {step === 0
               ? 'Practice This Name'
-              : answerState === 'idle'
-                ? 'Check Answer'
-                : answerState === 'wrong'
-                  ? 'Try Again'
-                  : 'Continue'}
+              : isReflectionQuestion
+                ? 'Continue'
+                : answerState === 'idle'
+                  ? isTypedRecall
+                    ? 'Check Recall'
+                    : 'Check Answer'
+                  : answerState === 'wrong'
+                    ? 'Try Again'
+                    : 'Continue'}
           </Text>
         </Pressable>
       </View>
     </View>
+    </KeyboardControllerAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  keyboardAvoid: {
+    flex: 1,
+  },
   screen: {
     flex: 1,
     overflow: 'hidden',
@@ -592,6 +742,27 @@ const styles = StyleSheet.create({
   },
   quizWrap: {
     gap: 16,
+  },
+  answerEntryCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  answerEntryHint: {
+    fontSize: 12,
+    fontFamily: 'Inter_500Medium',
+    lineHeight: 17,
+  },
+  answerInput: {
+    minHeight: 112,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontFamily: 'Inter_400Regular',
+    lineHeight: 21,
   },
   questionPrompt: {
     fontSize: 22,
