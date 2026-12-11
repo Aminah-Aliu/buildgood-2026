@@ -202,6 +202,7 @@ export default function LessonScreen() {
 
           {lesson.storyVerseRef ? (
             <View
+              testID="completion-verse-reference"
               style={[
                 styles.celebrationVerseBadge,
                 { backgroundColor: colors.whiteOverlay10 },
@@ -307,6 +308,7 @@ export default function LessonScreen() {
 
       {lesson.storyVerseRef ? (
         <View
+          testID="lesson-verse-reference"
           style={[
             styles.verseReferenceBadge,
             {
@@ -454,6 +456,7 @@ export default function LessonScreen() {
 
             {currentQuestion.verseText ? (
               <View
+                testID="story-question-verse-reference"
                 style={[
                   styles.verseQuestionCard,
                   { backgroundColor: colors.card, borderColor: colors.border },
