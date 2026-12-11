@@ -119,9 +119,30 @@ const STORY_CONTENT: Record<
     | 'storyVerseRef'
     | 'storyVerseText'
     | 'storyReflection'
+    | 'storyMomentPrompt'
+    | 'storyMomentExplanation'
     | 'storySpeaker'
   >
 > = {
+  'ar-razzaq': {
+    prophetStory:
+      'After Ibrahim left Hajar and their infant son in a barren valley near the Sacred House, Hajar searched between Safa and Marwah for help. Zamzam came as provision, and Ibrahim prayed for the family to receive fruits.',
+    storyVerseRef: 'Ibrahim 14:37',
+    storyVerseText:
+      'رَّبَّنَا إِنِّي أَسْكَنتُ مِن ذُرِّيَّتِي بِوَادٍ غَيْرِ ذِي زَرْعٍ عِندَ بَيْتِكَ الْمُحَرَّمِ رَبَّنَا لِيُقِيمُوا الصَّلَاةَ فَاجْعَلْ أَفْئِدَةً مِّنَ النَّاسِ تَهْوِي إِلَيْهِمْ وَارْزُقْهُم مِّنَ الثَّمَرَاتِ لَعَلَّهُمْ يَشْكُرُونَ',
+    storyReflection:
+      'Ibrahim’s prayer asks Allah to provide for his family in a barren place. Hajar’s search also shows that trust in Allah can go together with taking practical steps.',
+    storyMomentPrompt:
+      'Ibrahim asks Allah to provide for his family, while Hajar searches for help. Which Name does this story illustrate?',
+    storyMomentExplanation:
+      'Ar-Razzaq means The Provider. The story connects reliance on Allah with seeking the available means of provision.',
+    storySpeaker: {
+      name: 'Ibrahim',
+      prompt:
+        'In this verse, who asks Allah to provide fruits for the family near the Sacred House?',
+      options: ['Ibrahim', 'Ismail', 'Musa', 'Yaqub'],
+    },
+  },
   'al-latif': {
     prophetStory:
       'After years of separation and hardship, Yusuf reunites with his family. Looking back, he recognizes how Allah’s care brought the events of his life together.',
@@ -130,11 +151,33 @@ const STORY_CONTENT: Record<
       'وَرَفَعَ أَبَوَيْهِ عَلَى الْعَرْشِ وَخَرُّوا لَهُ سُجَّدًا ۖ وَقَالَ يَا أَبَتِ هَٰذَا تَأْوِيلُ رُؤْيَايَ مِن قَبْلُ ۖ قَدْ جَعَلَهَا رَبِّي حَقًّا ۖ وَقَدْ أَحْسَنَ بِي إِذْ أَخْرَجَنِي مِنَ السِّجْنِ وَجَاءَ بِكُم مِّنَ الْبَدْوِ مِن بَعْدِ أَن نَّزَغَ الشَّيْطَانُ بَيْنِي وَبَيْنَ إِخْوَتِي ۚ إِنَّ رَبِّي لَطِيفٌ لِّمَا يَشَاءُ ۚ إِنَّهُ هُوَ الْعَلِيمُ الْحَكِيمُ',
     storyReflection:
       'Yusuf could see Allah’s gentle care in the turns of his story. The name Al-Latif invites us to notice care that may be difficult to recognize while we are still waiting.',
+    storyMomentPrompt:
+      'Looking back on years of hardship and reunion, Yusuf recognizes Allah’s gentle care. Which Name does this moment illustrate?',
+    storyMomentExplanation:
+      'Al-Latif points to care that can reach us through subtle details and unexpected turns.',
     storySpeaker: {
       name: 'Yusuf',
       prompt:
         'In this verse, the speaker tells his father that his earlier dream has come true. Who is speaking?',
       options: ['Yusuf', 'Yaqub', 'Ibrahim', 'Musa'],
+    },
+  },
+  'al-hafiz': {
+    prophetStory:
+      'When Yaqub’s sons asked to take their youngest brother with them, Yaqub remembered Yusuf’s disappearance. He said Allah is the best guardian and entrusted his family to Allah’s care.',
+    storyVerseRef: 'Yusuf 12:64',
+    storyVerseText:
+      'قَالَ هَلْ آمَنُكُمْ عَلَيْهِ إِلَّا كَمَا أَمِنتُكُمْ عَلَىٰ أَخِيهِ مِن قَبْلُ فَاللَّهُ خَيْرٌ حَافِظًا وَهُوَ أَرْحَمُ الرَّاحِمِينَ',
+    storyReflection:
+      'Yaqub remembers what happened to Yusuf, yet recognizes Allah as the best guardian. Al-Hafiz reminds us that Allah’s care is not limited by what we can see.',
+    storyMomentPrompt:
+      'After Yusuf’s disappearance, Yaqub says Allah is the best guardian of his younger son. Which Name does this reflect?',
+    storyMomentExplanation:
+      'Al-Hafiz means The Preserver. Yaqub names Allah as the best guardian while placing his trust in Him.',
+    storySpeaker: {
+      name: 'Yaqub',
+      prompt: 'In this verse, who says that Allah is the best guardian?',
+      options: ['Yaqub', 'Yusuf', 'Ibrahim', 'Musa'],
     },
   },
 };
@@ -307,13 +350,15 @@ function buildQuestions(index: number): QuizQuestion[] {
         {
           id: 'story-moment',
           kind: 'story-moment',
-          prompt: `${entry.prophetStory} Which Name does this moment help illustrate?`,
+          prompt: entry.storyMomentPrompt
+            ?? `${entry.prophetStory} Which Name does this moment help illustrate?`,
           ...orderedOptions(
             `${entry.transliteration} — ${entry.meaning}`,
             related.slice(0, 3).map((record) => `${record.transliteration} — ${record.meaning}`),
             entry.number + 13,
           ),
-          explanation: `${entry.transliteration} points to care that can reach us through subtle details and unexpected turns.`,
+          explanation: entry.storyMomentExplanation
+            ?? `${entry.transliteration} means “${entry.meaning}.” ${entry.reflection}`,
         },
         {
           id: 'who-said-it',

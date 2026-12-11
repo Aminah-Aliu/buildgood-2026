@@ -50,6 +50,8 @@ export interface NameLesson {
   storyVerseRef?: string;
   storyVerseText?: string;
   storyReflection?: string;
+  storyMomentPrompt?: string;
+  storyMomentExplanation?: string;
   storySpeaker?: {
     name: string;
     prompt: string;
