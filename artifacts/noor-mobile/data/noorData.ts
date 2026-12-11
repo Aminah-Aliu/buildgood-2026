@@ -18,7 +18,9 @@ export type QuizQuestionKind =
   | 'true-false'
   | 'retrieval'
   | 'scenario'
-  | 'reflection';
+  | 'reflection'
+  | 'story-moment'
+  | 'who-said-it';
 
 export interface QuizQuestion {
   id: string;
@@ -30,6 +32,8 @@ export interface QuizQuestion {
   acceptedAnswers?: string[];
   explanation?: string;
   optional?: boolean;
+  verseText?: string;
+  verseReference?: string;
 }
 
 export interface NameLesson {
@@ -42,6 +46,15 @@ export interface NameLesson {
   reflection: string;
   xpReward: number;
   questions: QuizQuestion[];
+  prophetStory?: string;
+  storyVerseRef?: string;
+  storyVerseText?: string;
+  storyReflection?: string;
+  storySpeaker?: {
+    name: string;
+    prompt: string;
+    options: string[];
+  };
 }
 
 export interface LearningUnit {

@@ -111,6 +111,34 @@ const NAME_CONTENT: NameContent[] = [
   ['al-muhsin', 'المحسن', 'Al-Muhsin', 'The Doer of Good', 'Allah’s excellence and kindness to creation are boundless.', 'Improve the quality and sincerity of one small good action.'],
 ];
 
+const STORY_CONTENT: Record<
+  string,
+  Pick<
+    NameLesson,
+    | 'prophetStory'
+    | 'storyVerseRef'
+    | 'storyVerseText'
+    | 'storyReflection'
+    | 'storySpeaker'
+  >
+> = {
+  'al-latif': {
+    prophetStory:
+      'After years of separation and hardship, Yusuf reunites with his family. Looking back, he recognizes how Allah’s care brought the events of his life together.',
+    storyVerseRef: 'Yusuf 12:100',
+    storyVerseText:
+      'وَرَفَعَ أَبَوَيْهِ عَلَى الْعَرْشِ وَخَرُّوا لَهُ سُجَّدًا ۖ وَقَالَ يَا أَبَتِ هَٰذَا تَأْوِيلُ رُؤْيَايَ مِن قَبْلُ ۖ قَدْ جَعَلَهَا رَبِّي حَقًّا ۖ وَقَدْ أَحْسَنَ بِي إِذْ أَخْرَجَنِي مِنَ السِّجْنِ وَجَاءَ بِكُم مِّنَ الْبَدْوِ مِن بَعْدِ أَن نَّزَغَ الشَّيْطَانُ بَيْنِي وَبَيْنَ إِخْوَتِي ۚ إِنَّ رَبِّي لَطِيفٌ لِّمَا يَشَاءُ ۚ إِنَّهُ هُوَ الْعَلِيمُ الْحَكِيمُ',
+    storyReflection:
+      'Yusuf could see Allah’s gentle care in the turns of his story. The name Al-Latif invites us to notice care that may be difficult to recognize while we are still waiting.',
+    storySpeaker: {
+      name: 'Yusuf',
+      prompt:
+        'In this verse, the speaker tells his father that his earlier dream has come true. Who is speaking?',
+      options: ['Yusuf', 'Yaqub', 'Ibrahim', 'Musa'],
+    },
+  },
+};
+
 export const LEARNING_UNITS: LearningUnit[] = [
   { id: 'unit-1', number: 1, title: 'Guidance & Mercy', subtitle: 'Find direction and remember all-encompassing care', themeColor: 'primary' },
   { id: 'unit-2', number: 2, title: 'Justice & Strength', subtitle: 'Reflect on fairness, dignity, and strength', themeColor: 'orange' },
@@ -143,6 +171,7 @@ const nameRecords = NAME_CONTENT.map(([id, arabic, transliteration, meaning, ref
   reflection,
   application,
   xpReward: 25 + Math.floor(index / 25) * 5,
+  ...STORY_CONTENT[id],
 }));
 
 function nearbyNames(index: number, count = 4) {
@@ -201,7 +230,7 @@ function buildQuestions(index: number): QuizQuestion[] {
   const comparison = orderedOptions(entry.meaning, comparisonDistractors, entry.number + 4);
   const scenario = orderedOptions(entry.application, applicationDistractors, entry.number + 5);
   const transfer = orderedOptions(entry.application, applicationDistractors, entry.number + 6);
-  const count = 10 + (entry.number % 6);
+  const requestedCount = 10 + (entry.number % 6);
   const trueFalseSeed = [...entry.id].reduce(
     (hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0,
     7,
@@ -270,13 +299,41 @@ function buildQuestions(index: number): QuizQuestion[] {
       ...transfer,
       explanation: entry.application,
     },
-    {
-      id: 'reflection',
-      kind: 'reflection',
-      prompt: `When have you last experienced or witnessed a moment that reminded you of ${entry.transliteration}? What happened?`,
-      optional: true,
-    },
   ];
+
+  const storyQuestions: QuizQuestion[] =
+    entry.prophetStory && entry.storyVerseText && entry.storyVerseRef && entry.storySpeaker
+    ? [
+        {
+          id: 'story-moment',
+          kind: 'story-moment',
+          prompt: `${entry.prophetStory} Which Name does this moment help illustrate?`,
+          ...orderedOptions(
+            `${entry.transliteration} — ${entry.meaning}`,
+            related.slice(0, 3).map((record) => `${record.transliteration} — ${record.meaning}`),
+            entry.number + 13,
+          ),
+          explanation: `${entry.transliteration} points to care that can reach us through subtle details and unexpected turns.`,
+        },
+        {
+          id: 'who-said-it',
+          kind: 'who-said-it',
+          prompt: entry.storySpeaker.prompt,
+          verseText: entry.storyVerseText,
+          verseReference: entry.storyVerseRef,
+          options: entry.storySpeaker.options,
+          correctIndex: entry.storySpeaker.options.indexOf(entry.storySpeaker.name),
+          explanation: `${entry.storySpeaker.name} is speaking in ${entry.storyVerseRef}.`,
+        },
+      ]
+    : [];
+
+  const reflectionQuestion: QuizQuestion = {
+    id: 'reflection',
+    kind: 'reflection',
+    prompt: `When have you last experienced or witnessed a moment that reminded you of ${entry.transliteration}? What happened?`,
+    optional: true,
+  };
 
   const extras: QuizQuestion[] = [
     {
@@ -324,7 +381,21 @@ function buildQuestions(index: number): QuizQuestion[] {
     explanation: `${entry.reflection} In daily life, you might: ${entry.application}`,
   };
 
-  return [...questions, ...extras.slice(0, count - 10), recap];
+  const count = storyQuestions.length
+    ? Math.max(12, requestedCount)
+    : requestedCount;
+  const extraCount = Math.max(
+    0,
+    count - questions.length - storyQuestions.length - 2,
+  );
+
+  return [
+    ...questions,
+    ...storyQuestions,
+    ...extras.slice(0, extraCount),
+    reflectionQuestion,
+    recap,
+  ];
 }
 
 export const NAME_LESSONS: NameLesson[] = nameRecords.map((record, index) => ({

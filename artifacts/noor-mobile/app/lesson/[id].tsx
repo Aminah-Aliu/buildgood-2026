@@ -38,6 +38,8 @@ const QUESTION_KIND_LABELS: Record<QuizQuestionKind, string> = {
   retrieval: 'Recall from memory',
   scenario: 'Apply it in context',
   reflection: 'Personal reflection',
+  'story-moment': 'Story moment',
+  'who-said-it': 'Who said it?',
 };
 
 function normalizeAnswer(value: string): string {
@@ -176,6 +178,25 @@ export default function LessonScreen() {
             {lesson.meaning}
           </Text>
 
+          {lesson.storyVerseRef ? (
+            <View
+              style={[
+                styles.celebrationVerseBadge,
+                { backgroundColor: colors.whiteOverlay10 },
+              ]}
+            >
+              <Ionicons name="book-outline" size={14} color={colors.yellow} />
+              <Text
+                style={[
+                  styles.verseReferenceText,
+                  { color: colors.primaryForeground },
+                ]}
+              >
+                {lesson.storyVerseRef}
+              </Text>
+            </View>
+          ) : null}
+
           <View style={styles.rewardRow}>
             <View style={[styles.rewardPill, { backgroundColor: colors.whiteOverlay10 }]}>
               <Ionicons name="star" size={18} color={colors.yellow} />
@@ -262,6 +283,29 @@ export default function LessonScreen() {
         </View>
       </View>
 
+      {lesson.storyVerseRef ? (
+        <View
+          style={[
+            styles.verseReferenceBadge,
+            {
+              backgroundColor: colors.primarySoft,
+              marginHorizontal: 18,
+              marginBottom: 12,
+            },
+          ]}
+        >
+          <Ionicons name="book-outline" size={14} color={colors.primaryOnSoft} />
+          <Text
+            style={[
+              styles.verseReferenceText,
+              { color: colors.primaryOnSoft },
+            ]}
+          >
+            {lesson.storyVerseRef}
+          </Text>
+        </View>
+      ) : null}
+
       <ScreenScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.lessonScroll}
@@ -294,9 +338,20 @@ export default function LessonScreen() {
               <Text style={[styles.translitHero, { color: colors.primaryForeground }]}>
                 {lesson.transliteration}
               </Text>
-              <Text style={[styles.meaningHero, { color: colors.whiteOverlay80 }]}>
-                {lesson.meaning}
-              </Text>
+              {lesson.prophetStory ? (
+                <View style={styles.storyCallout}>
+                  <Text style={[styles.storyEyebrow, { color: colors.yellow }]}>
+                    STORY INTRO
+                  </Text>
+                  <Text style={[styles.storyBody, { color: colors.whiteOverlay80 }]}>
+                    {lesson.prophetStory}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.meaningHero, { color: colors.whiteOverlay80 }]}>
+                  {lesson.meaning}
+                </Text>
+              )}
 
               <Pressable
                 testID="pronounce-name-btn"
@@ -321,22 +376,48 @@ export default function LessonScreen() {
               </Pressable>
             </View>
 
-            <View
-              style={[
-                styles.reflectionCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.reflectionHeader}>
-                <Ionicons name="sparkles" size={16} color={colors.orange} />
-                <Text style={[styles.reflectionTitle, { color: colors.foreground }]}>
-                  Meaning & Reflection
+            {lesson.storyVerseText && lesson.storyVerseRef && lesson.storyReflection ? (
+              <View
+                style={[
+                  styles.verseCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.reflectionHeader}>
+                  <Ionicons name="book-outline" size={16} color={colors.orange} />
+                  <Text style={[styles.reflectionTitle, { color: colors.foreground }]}>
+                    Qur’an · {lesson.storyVerseRef}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.verseArabic, { color: colors.foreground }]}
+                  accessibilityLabel={`Arabic verse, ${lesson.storyVerseRef}`}
+                >
+                  {lesson.storyVerseText}
+                </Text>
+                <View style={[styles.storyReflectionDivider, { backgroundColor: colors.border }]} />
+                <Text style={[styles.reflectionBody, { color: colors.mutedForeground }]}>
+                  {lesson.storyReflection}
                 </Text>
               </View>
-              <Text style={[styles.reflectionBody, { color: colors.mutedForeground }]}>
-                {lesson.reflection}
-              </Text>
-            </View>
+            ) : (
+              <View
+                style={[
+                  styles.reflectionCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.reflectionHeader}>
+                  <Ionicons name="sparkles" size={16} color={colors.orange} />
+                  <Text style={[styles.reflectionTitle, { color: colors.foreground }]}>
+                    Meaning & Reflection
+                  </Text>
+                </View>
+                <Text style={[styles.reflectionBody, { color: colors.mutedForeground }]}>
+                  {lesson.reflection}
+                </Text>
+              </View>
+            )}
           </View>
         ) : currentQuestion ? (
           /* Quiz Question */
@@ -348,6 +429,30 @@ export default function LessonScreen() {
             <Text style={[styles.questionPrompt, { color: colors.foreground }]}>
               {currentQuestion.prompt}
             </Text>
+
+            {currentQuestion.verseText ? (
+              <View
+                style={[
+                  styles.verseQuestionCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text
+                  style={[styles.verseQuestionText, { color: colors.foreground }]}
+                  accessibilityLabel={`Arabic verse, ${currentQuestion.verseReference ?? lesson.storyVerseRef}`}
+                >
+                  {currentQuestion.verseText}
+                </Text>
+                <Text
+                  style={[
+                    styles.verseQuestionReference,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  Qur’an · {currentQuestion.verseReference ?? lesson.storyVerseRef}
+                </Text>
+              </View>
+            ) : null}
 
             {currentQuestion.kind === 'reflection' ? (
               <View
@@ -556,7 +661,9 @@ export default function LessonScreen() {
                   : 'Not quite — try another choice'}
               </Text>
               <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
-                Remember: {lesson.transliteration} means &ldquo;{lesson.meaning}&rdquo;.
+                {currentQuestion?.kind === 'who-said-it'
+                  ? `${lesson.storySpeaker?.name ?? 'The speaker'} is speaking in ${lesson.storyVerseRef}.`
+                  : `Remember: ${lesson.transliteration} means “${lesson.meaning}.”`}
               </Text>
             </View>
           </View>
@@ -675,6 +782,28 @@ const styles = StyleSheet.create({
   studyWrap: {
     gap: 16,
   },
+  verseReferenceBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  celebrationVerseBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  verseReferenceText: {
+    fontSize: 11,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 0.3,
+  },
   stepTag: {
     fontSize: 11,
     fontFamily: 'Inter_700Bold',
@@ -706,6 +835,23 @@ const styles = StyleSheet.create({
   meaningHero: {
     fontSize: 16,
     fontFamily: 'Inter_500Medium',
+  },
+  storyCallout: {
+    alignSelf: 'stretch',
+    gap: 7,
+    marginTop: 8,
+  },
+  storyEyebrow: {
+    fontSize: 10,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 1.2,
+    textAlign: 'center',
+  },
+  storyBody: {
+    fontSize: 15,
+    fontFamily: 'Inter_500Medium',
+    lineHeight: 22,
+    textAlign: 'center',
   },
   audioBtn: {
     flexDirection: 'row',
@@ -739,6 +885,41 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
     lineHeight: 21,
+  },
+  verseCard: {
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    gap: 12,
+  },
+  verseArabic: {
+    fontSize: 22,
+    fontFamily: 'Inter_500Medium',
+    lineHeight: 39,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  storyReflectionDivider: {
+    height: 1,
+    width: '100%',
+  },
+  verseQuestionCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
+  },
+  verseQuestionText: {
+    fontSize: 21,
+    fontFamily: 'Inter_500Medium',
+    lineHeight: 38,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  verseQuestionReference: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    textAlign: 'right',
   },
   quizWrap: {
     gap: 16,
