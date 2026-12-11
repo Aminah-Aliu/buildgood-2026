@@ -13,22 +13,27 @@ export interface PrayerScheduleItem {
 
 export type QuizQuestionKind =
   | 'recognition'
-  | 'matching'
   | 'completion'
   | 'true-false'
   | 'retrieval'
   | 'scenario'
   | 'reflection'
   | 'story-moment'
-  | 'who-said-it';
+  | 'who-said-it'
+  | 'multi-select'
+  | 'contrast'
+  | 'spot-mismatch'
+  | 'clue-recall'
+  | 'reasoning'
+  | 'recap';
 
 export interface QuizQuestion {
   id: string;
   kind: QuizQuestionKind;
   prompt: string;
-  arabicHint?: string;
   options?: string[];
   correctIndex?: number;
+  correctIndices?: number[];
   acceptedAnswers?: string[];
   explanation?: string;
   optional?: boolean;

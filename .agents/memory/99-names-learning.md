@@ -10,6 +10,13 @@ Keep the Learn path to one standalone lesson per Name. Each lesson should have 1
 
 **How to apply:** When editing Learn content, preserve the one-Name-per-lesson structure, varied practice, final recap, and no-book-reference rule. Keep personal reflection optional and outside scoring.
 
+## Assessment format
+Never include Arabic-to-English matching questions. Arabic script may appear for calligraphy or a cited verse, but quiz choices must not pair Arabic Name forms with English meanings. Avoid repeating the same question format within a lesson; use distinct tasks and vary their order.
+
+**Why:** The user explicitly rejected Arabic-to-English matching and said repeated questions made the lessons boring.
+
+**How to apply:** Use distinct formats such as retrieval, transfer, contrast, multi-select, and reflection; verify generated lessons contain no matching type or repeated formats.
+
 ## Story-based lessons
 For story lessons, use concise original retellings, never depict prophets, and use calligraphy or non-figurative motifs instead. Keep the Quran verse reference visible throughout the lesson, including story and quiz screens. Do not add Quran API calls or Quran-content network dependencies to this MVP.
 

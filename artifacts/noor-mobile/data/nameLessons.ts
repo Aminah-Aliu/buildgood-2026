@@ -231,6 +231,24 @@ function orderedOptions(correct: string, distractors: string[], seed: number) {
   };
 }
 
+function orderedMultiSelectOptions(
+  correctValues: string[],
+  distractors: string[],
+  seed: number,
+) {
+  const values = [
+    ...correctValues.map((text) => ({ text, correct: true })),
+    ...distractors.map((text) => ({ text, correct: false })),
+  ].filter((value, index, all) => all.findIndex((candidate) => candidate.text === value.text) === index);
+  const shift = seed % values.length;
+  const ordered = values.map((_, index) => values[(index + shift) % values.length]);
+
+  return {
+    options: ordered.map((value) => value.text),
+    correctIndices: ordered.flatMap((value, index) => (value.correct ? [index] : [])),
+  };
+}
+
 function otherMeanings(index: number, count = 3): string[] {
   const entry = nameRecords[index];
   const preferred = nameRecords.filter((record) => record.unitId === entry.unitId && record.id !== entry.id);
@@ -246,7 +264,6 @@ function buildQuestions(index: number): QuizQuestion[] {
   const entry = nameRecords[index];
   const related = nearbyNames(index, 4);
   const meaningDistractors = otherMeanings(index);
-  const pairDistractors = related.slice(0, 3).map((record) => `${record.arabic} — ${record.meaning}`);
   const applicationDistractors = related.slice(0, 3).map((record) => record.application);
   const contextByUnit: Record<string, string> = {
     'unit-1': 'A friend is unsure what to do and asks for your support.',
@@ -258,89 +275,100 @@ function buildQuestions(index: number): QuizQuestion[] {
     'unit-7': 'Someone near you needs help, protection, or a dependable response.',
     'unit-8': 'You are thinking about what lasts and what remains outside your control.',
   };
-
-  const recognition = orderedOptions(entry.meaning, meaningDistractors, entry.number);
-  const matching = orderedOptions(
-    `${entry.arabic} — ${entry.meaning}`,
-    pairDistractors,
-    entry.number + 1,
+  const meaningOptions = orderedOptions(entry.meaning, meaningDistractors, entry.number);
+  const applicationOptions = orderedOptions(
+    entry.application,
+    applicationDistractors,
+    entry.number + 2,
   );
-  const completion = orderedOptions(entry.meaning, meaningDistractors, entry.number + 2);
-  const comparisonDistractors = [
-    related[0].meaning,
-    ...meaningDistractors.filter((meaning) => meaning !== related[0].meaning).slice(0, 2),
-  ];
-  const comparison = orderedOptions(entry.meaning, comparisonDistractors, entry.number + 4);
-  const scenario = orderedOptions(entry.application, applicationDistractors, entry.number + 5);
-  const transfer = orderedOptions(entry.application, applicationDistractors, entry.number + 6);
-  const requestedCount = 10 + (entry.number % 6);
+  const multiSelectOptions = orderedMultiSelectOptions(
+    [entry.reflection, `In practice: ${entry.application}`],
+    [related[0].reflection, `In practice: ${related[1].application}`],
+    entry.number + 3,
+  );
+  const contrastOptions = orderedOptions(
+    entry.application,
+    related.slice(0, 3).map((record) => record.application),
+    entry.number + 4,
+  );
+  const mismatchOptions = orderedOptions(
+    `${entry.transliteration} means “${related[0].meaning}.”`,
+    [
+      `${entry.transliteration} means “${entry.meaning}.”`,
+      `${related[0].transliteration} means “${related[0].meaning}.”`,
+      `Reflecting on ${entry.transliteration}: ${entry.reflection}`,
+    ],
+    entry.number + 5,
+  );
+  const requestedCount = 10 + (entry.number % 3);
   const trueFalseSeed = [...entry.id].reduce(
     (hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0,
     7,
   );
   const trueFalseIsTrue = trueFalseSeed % 2 === 0;
-  const trueFalseMeaning = trueFalseIsTrue ? entry.meaning : related[0].meaning;
+  const trueFalseStatement = trueFalseIsTrue
+    ? entry.reflection
+    : related[0].reflection;
 
-  const questions: QuizQuestion[] = [
+  const coreQuestions: QuizQuestion[] = [
     {
       id: 'recognition',
       kind: 'recognition',
       prompt: `Which meaning best matches ${entry.transliteration}?`,
-      arabicHint: entry.arabic,
-      ...recognition,
+      ...meaningOptions,
       explanation: `${entry.transliteration} means “${entry.meaning}.” ${entry.reflection}`,
-    },
-    {
-      id: 'matching',
-      kind: 'matching',
-      prompt: 'Which pair correctly matches the Arabic Name and its meaning?',
-      ...matching,
-      explanation: `${entry.arabic} is ${entry.transliteration}, meaning “${entry.meaning}.”`,
     },
     {
       id: 'completion',
       kind: 'completion',
-      prompt: `Complete the thought: ${entry.transliteration} reminds me that Allah is _____.`,
-      ...completion,
-      explanation: entry.reflection,
+      prompt: `Complete this action step inspired by ${entry.transliteration}: “Today, I can…”`,
+      ...applicationOptions,
+      explanation: entry.application,
     },
     {
       id: 'true-false',
       kind: 'true-false',
-      prompt: `True or false: ${entry.transliteration} means “${trueFalseMeaning}.”`,
+      prompt: `True or false: this idea is closely connected to ${entry.transliteration}: “${trueFalseStatement}”`,
       options: ['True', 'False'],
       correctIndex: trueFalseIsTrue ? 0 : 1,
       explanation: trueFalseIsTrue
-        ? `${entry.transliteration} means “${entry.meaning}.”`
-        : `${entry.transliteration} means “${entry.meaning},” not “${related[0].meaning}.”`,
+        ? `${entry.transliteration}: ${entry.reflection}`
+        : `${related[0].transliteration} is a closer fit for that idea. ${entry.transliteration}: ${entry.reflection}`,
     },
     {
       id: 'scenario',
       kind: 'scenario',
-      prompt: `${contextByUnit[entry.unitId]} Which response best connects to ${entry.transliteration}?`,
-      ...scenario,
+      prompt: `${contextByUnit[entry.unitId]} Which response best reflects ${entry.transliteration}?`,
+      ...orderedOptions(entry.application, applicationDistractors, entry.number + 6),
       explanation: entry.application,
     },
     {
       id: 'retrieval',
       kind: 'retrieval',
-      prompt: `Without returning to the Name card, type the Name that means “${entry.meaning}.”`,
+      prompt: `No choices this time: type the Name that means “${entry.meaning}.”`,
       acceptedAnswers: [entry.transliteration, entry.id.replace(/-/g, ' ')],
       explanation: `${entry.transliteration} means “${entry.meaning}.”`,
     },
     {
-      id: 'contrast',
-      kind: 'recognition',
-      prompt: `Which meaning belongs to ${entry.transliteration}, rather than ${related[0].transliteration}?`,
-      ...comparison,
-      explanation: `${entry.transliteration} means “${entry.meaning}.” ${related[0].transliteration} means “${related[0].meaning}.”`,
+      id: 'select-two',
+      kind: 'multi-select',
+      prompt: `Select both statements that connect most directly to ${entry.transliteration}.`,
+      ...multiSelectOptions,
+      explanation: `${entry.reflection} In practice: ${entry.application}`,
     },
     {
-      id: 'application',
-      kind: 'scenario',
-      prompt: `Which everyday response is inspired by reflecting on ${entry.transliteration}?`,
-      ...transfer,
-      explanation: entry.application,
+      id: 'contrast',
+      kind: 'contrast',
+      prompt: `Which action is more closely connected to ${entry.transliteration} than ${related[0].transliteration}?`,
+      ...contrastOptions,
+      explanation: `${entry.application} is the closer fit for ${entry.transliteration}; ${related[0].transliteration} has a distinct meaning.`,
+    },
+    {
+      id: 'spot-mismatch',
+      kind: 'spot-mismatch',
+      prompt: `Which claim mixes up ${entry.transliteration} with a nearby Name?`,
+      ...mismatchOptions,
+      explanation: `${entry.transliteration} means “${entry.meaning},” not “${related[0].meaning}.”`,
     },
   ];
 
@@ -380,47 +408,33 @@ function buildQuestions(index: number): QuizQuestion[] {
     optional: true,
   };
 
-  const extras: QuizQuestion[] = [
-    {
-      id: 'spaced-recall',
-      kind: 'retrieval',
-      prompt: `Quick recall: type the Name that means “${entry.meaning}.”`,
-      acceptedAnswers: [entry.transliteration, entry.id.replace(/-/g, ' ')],
-      explanation: `${entry.transliteration} means “${entry.meaning}.”`,
-    },
-    {
-      id: 'second-match',
-      kind: 'matching',
-      prompt: `Find the correct Arabic and English match for ${entry.transliteration}.`,
-      ...orderedOptions(`${entry.arabic} — ${entry.meaning}`, pairDistractors, entry.number + 8),
-      explanation: `${entry.arabic} is ${entry.transliteration}, “${entry.meaning}.”`,
-    },
-    {
-      id: 'transfer-scenario',
-      kind: 'scenario',
-      prompt: `In a different everyday moment, which response still reflects ${entry.transliteration}?`,
-      ...orderedOptions(entry.application, applicationDistractors, entry.number + 9),
-      explanation: entry.application,
-    },
-    {
-      id: 'second-completion',
-      kind: 'completion',
-      prompt: `Complete the recap: ${entry.transliteration} means _____.`,
-      ...orderedOptions(entry.meaning, meaningDistractors, entry.number + 10),
-      explanation: entry.reflection,
-    },
-    {
-      id: 'distinction-recall',
-      kind: 'recognition',
-      prompt: `Which meaning distinguishes ${entry.transliteration} from nearby Names?`,
-      ...orderedOptions(entry.meaning, meaningDistractors, entry.number + 11),
-      explanation: `${entry.transliteration} means “${entry.meaning}.”`,
-    },
-  ];
+  const clueRecallQuestion: QuizQuestion = {
+    id: 'clue-recall',
+    kind: 'clue-recall',
+    prompt: `Read this clue and choose the Name it best describes: “${entry.reflection}”`,
+    ...orderedOptions(
+      `${entry.transliteration} — ${entry.meaning}`,
+      related.slice(0, 3).map((record) => `${record.transliteration} — ${record.meaning}`),
+      entry.number + 7,
+    ),
+    explanation: `${entry.transliteration}: ${entry.reflection}`,
+  };
+
+  const reasoningQuestion: QuizQuestion = {
+    id: 'reasoning',
+    kind: 'reasoning',
+    prompt: `Why is this action a good fit for ${entry.transliteration}? “${entry.application}”`,
+    ...orderedOptions(
+      entry.reflection,
+      related.slice(0, 3).map((record) => record.reflection),
+      entry.number + 8,
+    ),
+    explanation: entry.reflection,
+  };
 
   const recap: QuizQuestion = {
     id: 'recap',
-    kind: 'retrieval',
+    kind: 'recap',
     prompt: `Final recap: type the meaning of ${entry.transliteration}.`,
     acceptedAnswers: [entry.meaning],
     explanation: `${entry.reflection} In daily life, you might: ${entry.application}`,
@@ -431,13 +445,24 @@ function buildQuestions(index: number): QuizQuestion[] {
     : requestedCount;
   const extraCount = Math.max(
     0,
-    count - questions.length - storyQuestions.length - 2,
+    count - coreQuestions.length - storyQuestions.length - 2,
+  );
+  const extras = [clueRecallQuestion, reasoningQuestion];
+  const practiceQuestions = [...coreQuestions.slice(2), ...storyQuestions];
+  const practiceOffset = entry.number % practiceQuestions.length;
+  const orderedPractice = practiceQuestions.map(
+    (_, questionIndex) =>
+      practiceQuestions[(questionIndex + practiceOffset) % practiceQuestions.length],
+  );
+  const extraOffset = entry.number % extras.length;
+  const orderedExtras = extras.map(
+    (_, questionIndex) => extras[(questionIndex + extraOffset) % extras.length],
   );
 
   return [
-    ...questions,
-    ...storyQuestions,
-    ...extras.slice(0, extraCount),
+    ...coreQuestions.slice(0, 2),
+    ...orderedPractice,
+    ...orderedExtras.slice(0, extraCount),
     reflectionQuestion,
     recap,
   ];

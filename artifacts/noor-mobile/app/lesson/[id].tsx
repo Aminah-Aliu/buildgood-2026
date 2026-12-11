@@ -32,7 +32,6 @@ function triggerHaptic(kind: 'light' | 'success' | 'error' = 'light') {
 
 const QUESTION_KIND_LABELS: Record<QuizQuestionKind, string> = {
   recognition: 'Choose the meaning',
-  matching: 'Find the match',
   completion: 'Complete the thought',
   'true-false': 'Check the idea',
   retrieval: 'Recall from memory',
@@ -40,6 +39,12 @@ const QUESTION_KIND_LABELS: Record<QuizQuestionKind, string> = {
   reflection: 'Personal reflection',
   'story-moment': 'Story moment',
   'who-said-it': 'Who said it?',
+  'multi-select': 'Select two statements',
+  contrast: 'Compare real-life choices',
+  'spot-mismatch': 'Spot the mix-up',
+  'clue-recall': 'Decode the clue',
+  reasoning: 'Explain the link',
+  recap: 'Final recap',
 };
 
 function normalizeAnswer(value: string): string {
@@ -62,6 +67,7 @@ export default function LessonScreen() {
   const totalSteps = 1 + lesson.questions.length;
   const [step, setStep] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [selectedOptions, setSelectedOptions] = useState<number[]>([]);
   const [answerState, setAnswerState] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [playingAudio, setPlayingAudio] = useState<boolean>(false);
   const [shortAnswer, setShortAnswer] = useState<string>('');
@@ -74,15 +80,22 @@ export default function LessonScreen() {
   const progressPct = Math.min(1, step / totalSteps);
   const currentQuestion = step > 0 && !isComplete ? lesson.questions[step - 1] : null;
   const isReflectionQuestion = currentQuestion?.kind === 'reflection';
-  const isTypedRecall = currentQuestion?.kind === 'retrieval';
+  const isTypedRecall =
+    currentQuestion?.kind === 'retrieval' || currentQuestion?.kind === 'recap';
+  const isMultiSelect = currentQuestion?.kind === 'multi-select';
   const isActionDisabled =
     step > 0 &&
     !isReflectionQuestion &&
-    (isTypedRecall ? shortAnswer.trim().length === 0 : selectedOption === null);
+    (isTypedRecall
+      ? shortAnswer.trim().length === 0
+      : isMultiSelect
+        ? selectedOptions.length === 0
+        : selectedOption === null);
 
   const advanceToNextQuestion = () => {
     const nextStep = step + 1;
     setSelectedOption(null);
+    setSelectedOptions([]);
     setAnswerState('idle');
     setShortAnswer('');
     setReflectionAnswer('');
@@ -110,16 +123,24 @@ export default function LessonScreen() {
 
     if (answerState === 'idle') {
       const isCorrect =
-        currentQuestion.kind === 'retrieval'
+        isTypedRecall
           ? shortAnswer.trim().length > 0 &&
             (currentQuestion.acceptedAnswers ?? []).some(
               (answer) => normalizeAnswer(answer) === normalizeAnswer(shortAnswer),
             )
-          : selectedOption !== null &&
-            selectedOption === currentQuestion.correctIndex;
+          : currentQuestion.kind === 'multi-select'
+            ? selectedOptions.length === (currentQuestion.correctIndices ?? []).length &&
+              selectedOptions.every((index) =>
+                (currentQuestion.correctIndices ?? []).includes(index),
+              )
+            : selectedOption !== null &&
+              selectedOption === currentQuestion.correctIndex;
       if (
-        (currentQuestion.kind === 'retrieval' && !shortAnswer.trim()) ||
-        (currentQuestion.kind !== 'retrieval' && selectedOption === null)
+        (isTypedRecall && !shortAnswer.trim()) ||
+        (currentQuestion.kind === 'multi-select' && selectedOptions.length === 0) ||
+        (!isTypedRecall &&
+          currentQuestion.kind !== 'multi-select' &&
+          selectedOption === null)
       ) {
         return;
       }
@@ -135,6 +156,7 @@ export default function LessonScreen() {
 
     if (answerState === 'wrong') {
       setSelectedOption(null);
+      setSelectedOptions([]);
       setShortAnswer('');
       setAnswerState('idle');
       return;
@@ -487,7 +509,7 @@ export default function LessonScreen() {
                   You can skip this and keep going.
                 </Text>
               </View>
-            ) : currentQuestion.kind === 'retrieval' ? (
+            ) : isTypedRecall ? (
               <View
                 style={[
                   styles.answerEntryCard,
@@ -526,25 +548,20 @@ export default function LessonScreen() {
               </View>
             ) : (
               <>
-                {currentQuestion.arabicHint ? (
-                  <View
-                    style={[
-                      styles.arabicHintBox,
-                      { backgroundColor: colors.primarySoft, borderColor: colors.border },
-                    ]}
-                  >
-                    <Text style={[styles.arabicHintText, { color: colors.primaryOnSoft }]}>
-                      {currentQuestion.arabicHint}
-                    </Text>
-                  </View>
-                ) : null}
-
                 <View style={styles.optionsList}>
                   {(currentQuestion.options ?? []).map((opt, idx) => {
-                    const isSelected = selectedOption === idx;
+                    const isSelected = isMultiSelect
+                      ? selectedOptions.includes(idx)
+                      : selectedOption === idx;
+                    const isExpectedAnswer = isMultiSelect
+                      ? (currentQuestion.correctIndices ?? []).includes(idx)
+                      : idx === currentQuestion.correctIndex;
                     const isCorrectHighlight =
-                      answerState === 'correct' && idx === currentQuestion.correctIndex;
-                    const isWrongHighlight = answerState === 'wrong' && isSelected;
+                      (answerState === 'correct' ||
+                        (isMultiSelect && answerState === 'wrong')) &&
+                      isExpectedAnswer;
+                    const isWrongHighlight =
+                      answerState === 'wrong' && isSelected && !isExpectedAnswer;
 
                     const borderColor = isCorrectHighlight
                       ? colors.green
@@ -571,10 +588,23 @@ export default function LessonScreen() {
                           selected: isSelected,
                           disabled: answerState === 'correct',
                         }}
+                        accessibilityHint={
+                          isMultiSelect
+                            ? 'You can select or deselect multiple statements.'
+                            : undefined
+                        }
                         disabled={answerState === 'correct'}
                         onPress={() => {
                           triggerHaptic('light');
-                          setSelectedOption(idx);
+                          if (isMultiSelect) {
+                            setSelectedOptions((current) =>
+                              current.includes(idx)
+                                ? current.filter((value) => value !== idx)
+                                : [...current, idx],
+                            );
+                          } else {
+                            setSelectedOption(idx);
+                          }
                           if (answerState === 'wrong') setAnswerState('idle');
                         }}
                         style={({ pressed }) => [
@@ -663,6 +693,8 @@ export default function LessonScreen() {
               <Text style={[styles.feedbackDesc, { color: colors.foreground }]}>
                 {currentQuestion?.kind === 'who-said-it'
                   ? `${lesson.storySpeaker?.name ?? 'The speaker'} is speaking in ${lesson.storyVerseRef}.`
+                  : currentQuestion?.kind === 'multi-select'
+                    ? 'Select both ideas that connect most directly to this Name.'
                   : `Remember: ${lesson.transliteration} means “${lesson.meaning}.”`}
               </Text>
             </View>
@@ -713,8 +745,12 @@ export default function LessonScreen() {
                 ? 'Continue'
                 : answerState === 'idle'
                   ? isTypedRecall
-                    ? 'Check Recall'
-                    : 'Check Answer'
+                    ? currentQuestion.kind === 'recap'
+                      ? 'Check Recap'
+                      : 'Check Recall'
+                    : isMultiSelect
+                      ? 'Check Selection'
+                      : 'Check Answer'
                   : answerState === 'wrong'
                     ? 'Try Again'
                     : 'Continue'}
@@ -949,16 +985,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: 'Inter_700Bold',
     lineHeight: 29,
-  },
-  arabicHintBox: {
-    alignItems: 'center',
-    paddingVertical: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-  arabicHintText: {
-    fontSize: 40,
-    fontFamily: 'Inter_700Bold',
   },
   optionsList: {
     gap: 10,
