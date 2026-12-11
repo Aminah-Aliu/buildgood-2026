@@ -11,8 +11,8 @@ Keep the Learn path to one standalone lesson per Name. Each lesson should have 1
 **How to apply:** When editing Learn content, preserve the one-Name-per-lesson structure, varied practice, final recap, and no-book-reference rule. Keep personal reflection optional and outside scoring.
 
 ## Story-based lessons
-For story lessons, use concise original retellings, never depict prophets, and use calligraphy or non-figurative motifs instead. Keep the Quran verse reference visible throughout the lesson, including story and quiz screens, and fetch the verse text from the Quran Foundation Content API.
+For story lessons, use concise original retellings, never depict prophets, and use calligraphy or non-figurative motifs instead. Keep the Quran verse reference visible throughout the lesson, including story and quiz screens. Do not add Quran API calls or Quran-content network dependencies to this MVP.
 
-**Why:** The user explicitly set these content and visual constraints for stories centered on prophets.
+**Why:** The user explicitly set these story constraints and later removed Quran API work from MVP scope.
 
-**How to apply:** When adding a story example, verify the cited verse, make story-based question formats explicit, and keep the reference visible in every relevant screen state.
+**How to apply:** Keep story lessons self-contained; do not add Quran API credentials, proxy routes, or remote verse fetches.
