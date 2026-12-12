@@ -19,20 +19,9 @@ new Function('exports', 'require', 'module', compiled)(
 );
 
 const lessons = lessonModule.exports.NAME_LESSONS;
-const storyLessons = lessons.filter(
-  (lesson) => lesson.prophetStory || lesson.storyVerseText || lesson.storyVerseRef,
-);
+assert.equal(lessons.length, 99, `Expected 99 Name lessons; found ${lessons.length}.`);
 
-assert.ok(storyLessons.length > 0, 'Expected at least one story lesson.');
-
-for (const lesson of storyLessons) {
-  if (lesson.storyVerseText) {
-    assert.ok(
-      lesson.storyVerseRef?.trim(),
-      `${lesson.id} has verse text but no verse reference.`,
-    );
-  }
-
+for (const lesson of lessons) {
   assert.ok(
     lesson.questions.length >= 10 && lesson.questions.length <= 15,
     `${lesson.id} has ${lesson.questions.length} questions; expected 10–15.`,
@@ -41,6 +30,78 @@ for (const lesson of storyLessons) {
     lesson.questions.at(-1)?.id,
     'recap',
     `${lesson.id} must end with the recap question.`,
+  );
+  assert.equal(
+    lesson.questions.at(-1)?.kind,
+    'recap',
+    `${lesson.id}'s final question must have recap kind.`,
+  );
+
+  const reflections = lesson.questions.filter(
+    (question) => question.kind === 'reflection',
+  );
+  assert.equal(reflections.length, 1, `${lesson.id} must have one reflection question.`);
+  assert.equal(reflections[0].optional, true, `${lesson.id}'s reflection must be optional.`);
+  for (const gradingField of ['correctIndex', 'correctIndices', 'acceptedAnswers', 'options']) {
+    assert.equal(
+      reflections[0][gradingField],
+      undefined,
+      `${lesson.id}'s reflection must not include grading field "${gradingField}".`,
+    );
+  }
+}
+
+const storyLessons = lessons.filter(
+  (lesson) =>
+    lesson.prophetStory ||
+    lesson.storyVerseText ||
+    lesson.storyVerseRef ||
+    lesson.storySpeaker,
+);
+
+assert.ok(storyLessons.length > 0, 'Expected at least one story lesson.');
+
+for (const lesson of storyLessons) {
+  assert.ok(lesson.prophetStory?.trim(), `${lesson.id} is missing its story.`);
+  assert.ok(lesson.storyVerseText?.trim(), `${lesson.id} is missing its stored verse text.`);
+  assert.ok(lesson.storyVerseRef?.trim(), `${lesson.id} is missing its verse reference.`);
+  assert.ok(lesson.storySpeaker?.name?.trim(), `${lesson.id} is missing its speaker answer.`);
+  assert.ok(lesson.storySpeaker?.prompt?.trim(), `${lesson.id} is missing its speaker prompt.`);
+  assert.ok(
+    Array.isArray(lesson.storySpeaker?.options) && lesson.storySpeaker.options.length > 1,
+    `${lesson.id} must provide speaker answer options.`,
+  );
+  assert.equal(
+    lesson.storySpeaker.options.filter((option) => option === lesson.storySpeaker.name).length,
+    1,
+    `${lesson.id}'s speaker answer must appear exactly once in its options.`,
+  );
+
+  const speakerQuestions = lesson.questions.filter(
+    (question) => question.kind === 'who-said-it',
+  );
+  assert.equal(speakerQuestions.length, 1, `${lesson.id} must have one speaker question.`);
+  const speakerQuestion = speakerQuestions[0];
+  assert.equal(speakerQuestion.prompt, lesson.storySpeaker.prompt);
+  assert.deepEqual(speakerQuestion.options, lesson.storySpeaker.options);
+  assert.equal(
+    speakerQuestion.correctIndex,
+    speakerQuestion.options.indexOf(lesson.storySpeaker.name),
+    `${lesson.id}'s speaker question must mark the stored answer as correct.`,
+  );
+  assert.ok(
+    speakerQuestion.correctIndex >= 0,
+    `${lesson.id}'s speaker question must have a valid correct answer.`,
+  );
+  assert.equal(
+    speakerQuestion.verseText,
+    lesson.storyVerseText,
+    `${lesson.id}'s speaker question must use its stored verse text.`,
+  );
+  assert.equal(
+    speakerQuestion.verseReference,
+    lesson.storyVerseRef,
+    `${lesson.id}'s speaker question must use its stored verse reference.`,
   );
 
   for (const question of lesson.questions) {
@@ -106,5 +167,5 @@ assert.ok(
 );
 
 console.log(
-  `Story lesson checks passed for ${storyLessons.length} lessons (citations, 10–15 questions, recap last, and screen display markers).`,
+  `Name lesson checks passed for ${lessons.length} lessons, including ${storyLessons.length} story lessons (question counts, final recaps, ungraded reflections, speaker answers, and verse citations).`,
 );
