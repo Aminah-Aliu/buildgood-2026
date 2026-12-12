@@ -96,6 +96,35 @@ export interface FriendProfile {
   encouragedToday: boolean;
 }
 
+export interface CircleMember {
+  id: string;
+  name: string;
+  initials: string;
+  avatarTone: 'primary' | 'orange' | 'green';
+  isCurrentUser?: boolean;
+}
+
+export interface CircleActivity {
+  id: string;
+  memberId: string;
+  memberName: string;
+  initials: string;
+  avatarTone: 'primary' | 'orange' | 'green';
+  message: string;
+  createdAt: number;
+  timeLabel?: string;
+  lessonId?: string;
+  isSample?: boolean;
+}
+
+export interface CircleGroup {
+  id: string;
+  name: string;
+  members: CircleMember[];
+  activities: CircleActivity[];
+  createdAt: number;
+}
+
 export const SUNRISE_TIME = {
   name: 'Sunrise',
   arabic: 'الشروق',
@@ -264,6 +293,65 @@ export const INITIAL_FRIENDS: FriendProfile[] = [
     recentActivity: 'Started learning Unit 1: Mercy & Majesty',
     activityTime: '5h ago',
     encouragedToday: false,
+  },
+];
+
+export const INITIAL_CIRCLES: CircleGroup[] = [
+  {
+    id: 'circle-demo',
+    name: 'My circle',
+    createdAt: 0,
+    members: [
+      {
+        id: 'me',
+        name: 'You',
+        initials: 'ME',
+        avatarTone: 'primary',
+        isCurrentUser: true,
+      },
+      ...INITIAL_FRIENDS.filter((friend) => friend.isFollowing).map((friend) => ({
+        id: friend.id,
+        name: friend.name,
+        initials: friend.initials,
+        avatarTone: friend.avatarTone,
+      })),
+    ],
+    activities: [
+      {
+        id: 'sample-activity-as-salam',
+        memberId: 'f-2',
+        memberName: 'Tariq',
+        initials: 'TM',
+        avatarTone: 'orange',
+        message: 'Reviewed As-Salam',
+        createdAt: 0,
+        timeLabel: '1h ago',
+        lessonId: 'as-salam',
+        isSample: true,
+      },
+      {
+        id: 'sample-activity-fajr',
+        memberId: 'f-1',
+        memberName: 'Amina',
+        initials: 'AK',
+        avatarTone: 'primary',
+        message: 'Completed all 5 prayers',
+        createdAt: 0,
+        timeLabel: '18m ago',
+        isSample: true,
+      },
+      {
+        id: 'sample-activity-streak',
+        memberId: 'f-3',
+        memberName: 'Zainab',
+        initials: 'ZR',
+        avatarTone: 'green',
+        message: 'Kept her 8-day streak going',
+        createdAt: 0,
+        timeLabel: '3h ago',
+        isSample: true,
+      },
+    ],
   },
 ];
 
